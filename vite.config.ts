@@ -1,4 +1,4 @@
-import { defineConfig, loadEnv, type UserConfig } from 'vite';
+import { defineConfig, type UserConfig } from 'vite';
 import type { InlineConfig } from 'vitest/node';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
@@ -8,54 +8,8 @@ import path from 'node:path';
 // augmentation (which isn't picked up under project-reference builds).
 type ViteConfigWithTest = UserConfig & { test?: InlineConfig };
 
-/**
- * Resolve the API base URL ONCE here, with a single, explicit, logged order of
- * precedence — so there is exactly one place this is decided and no silent
- * surprises (this file is the "absolute fix" for the API-URL confusion):
- *
- *   1. process env `VITE_API_URL`  (Vercel/CI dashboard var) — ALWAYS wins.
- *   2. a committed `.env[.mode]`   `VITE_API_URL`            — local convenience.
- *   3. local dev server only       → http://localhost:8000.
- *   4. a deployed BUILD with none of the above → FAIL LOUDLY (no silent
- *      localhost baked into a shipped bundle).
- *
- * Injected via `define` so it bypasses Vite's ".env file beats process env"
- * precedence for VITE_ vars — the dashboard value can no longer be shadowed by
- * a committed file.
- */
-function resolveApiUrl(mode: string, command: 'build' | 'serve'): string {
-  const fromProcess = process.env.VITE_API_URL?.trim();
-  const fromEnvFile = loadEnv(mode, process.cwd(), '').VITE_API_URL?.trim();
-  const resolved = fromProcess || fromEnvFile || '';
-
-  if (resolved) {
-    const source = fromProcess ? 'process env (dashboard/CI)' : `.env (${mode})`;
-    console.log(`[vite] VITE_API_URL = ${resolved}  (from ${source})`);
-    return resolved;
-  }
-  if (command === 'serve') {
-    console.log('[vite] VITE_API_URL unset — local dev fallback http://localhost:8000');
-    return 'http://localhost:8000';
-  }
-  throw new Error(
-    '[vite] VITE_API_URL is not set for this build. Set it in the Vercel ' +
-      'project env vars (per environment) or in a committed .env file. Refusing ' +
-      'to bake a localhost URL into a deployed bundle.',
-  );
-}
-
-// https://vite.dev/config/  (function form: receives { mode, command })
-const config = ({
-  mode,
-  command,
-}: {
-  mode: string;
-  command: 'build' | 'serve';
-}): ViteConfigWithTest => ({
-  // Resolved here and injected so the app reads a guaranteed value.
-  define: {
-    'import.meta.env.VITE_API_URL': JSON.stringify(resolveApiUrl(mode, command)),
-  },
+// https://vite.dev/config/
+const config: ViteConfigWithTest = {
   plugins: [react()],
   resolve: {
     alias: {
@@ -115,6 +69,6 @@ const config = ({
       },
     },
   },
-});
+};
 
-export default defineConfig(config as never);
+export default defineConfig(config as UserConfig);
