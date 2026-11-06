@@ -1,0 +1,43 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+
+# Environment
+# Committed: .env (base/local defaults), .env.dev, .env.prod — public values
+# only. Ignored: personal *.local overrides (and any real secrets).
+.env.local
+.env.*.local
+!.env
+!.env.dev
+!.env.prod
+!.env.example
+
+# e2e credentials — real values live in .env.e2e (NEVER committed); the
+# committed .env.e2e.example documents the required keys with placeholders.
+.env.e2e
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# TypeScript
+*.tsbuildinfo
+
+# Test output
+coverage/
+playwright-report/
+test-results/
+.playwright/
+.lighthouseci/

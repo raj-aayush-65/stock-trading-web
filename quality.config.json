@@ -1,0 +1,21 @@
+{
+  "$comment": "check always runs formatting, lint, types and unit tests. quality runs enabled optional capabilities; report logs failures, blocking returns nonzero.",
+  "capabilities": {
+    "unit": {
+      "enabled": true,
+      "mode": "blocking"
+    },
+    "e2e": {
+      "enabled": true,
+      "mode": "report"
+    },
+    "a11y": {
+      "enabled": true,
+      "mode": "report"
+    },
+    "lighthouse": {
+      "enabled": true,
+      "mode": "report"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+#!/bin/sh
+
+echo "🔍 Running web pre-commit checks..."
+
+# Format + lint-fix + typecheck (NO tests — kept fast; Vitest + e2e run in
+# `npm run check` / CI).
+echo "▸ Running precommit (format + lint + typecheck)..."
+npm run precommit
+if [ $? -ne 0 ]; then
+  echo ""
+  echo "❌ precommit checks failed. Fix errors before committing."
+  exit 1
+fi
+
+echo "✅ All pre-commit checks passed."
