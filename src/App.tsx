@@ -5,6 +5,7 @@ import { LoginScreen } from '@/features/auth/LoginScreen';
 import { SignupScreen } from '@/features/auth/SignupScreen';
 import { RequireAuth } from '@/features/auth/RequireAuth';
 import { DashboardScreen } from '@/features/dashboard/DashboardScreen';
+import { ChatScreen } from '@/features/chat/ChatScreen';
 import { AppLayout } from '@/app/AppLayout';
 import { ToastViewport, useTheme } from '@/ui';
 
@@ -28,6 +29,7 @@ export function App() {
           <Route element={<RequireAuth />}>
             <Route element={<AppLayout />}>
               <Route path="/" element={<DashboardScreen />} />
+              <Route path="/chat" element={<ChatScreen />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -1,0 +1,131 @@
+import { useCallback, useRef, useState } from 'react';
+import { chatApi } from './api';
+import type { MessagePublic } from './types';
+
+/** A locally-rendered message. Assistant streaming text builds up in `content`. */
+export interface ChatMessageView {
+  id: string;
+  role: MessagePublic['role'];
+  content: string;
+  provider?: string | null;
+  /** True while the assistant reply is still streaming. */
+  streaming?: boolean;
+}
+
+interface UseChatState {
+  messages: ChatMessageView[];
+  conversationId: string | null;
+  sending: boolean;
+  error: { code: string; message: string } | null;
+}
+
+let localId = 0;
+const nextId = () => `local-${++localId}`;
+
+/**
+ * Minimal chat state machine for a single conversation: append the user
+ * message, stream the assistant reply, and surface a provider/error outcome.
+ * Deliberately simple — no global cache; conversation history is loaded via
+ * `loadConversation`.
+ */
+export function useChat() {
+  const [state, setState] = useState<UseChatState>({
+    messages: [],
+    conversationId: null,
+    sending: false,
+    error: null,
+  });
+  const abortRef = useRef<AbortController | null>(null);
+
+  const reset = useCallback(() => {
+    abortRef.current?.abort();
+    setState({ messages: [], conversationId: null, sending: false, error: null });
+  }, []);
+
+  const loadConversation = useCallback(async (id: string) => {
+    const detail = await chatApi.getConversation(id);
+    setState({
+      conversationId: detail.id,
+      sending: false,
+      error: null,
+      messages: detail.messages.map((m) => ({
+        id: m.id,
+        role: m.role,
+        content: m.content,
+        provider: m.provider,
+      })),
+    });
+  }, []);
+
+  const send = useCallback(
+    async (content: string) => {
+      const trimmed = content.trim();
+      if (!trimmed) return;
+
+      const assistantId = nextId();
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      setState((prev) => ({
+        ...prev,
+        sending: true,
+        error: null,
+        messages: [
+          ...prev.messages,
+          { id: nextId(), role: 'user', content: trimmed },
+          { id: assistantId, role: 'assistant', content: '', streaming: true },
+        ],
+      }));
+
+      let errored: { code: string; message: string } | null = null;
+      try {
+        for await (const event of chatApi.sendMessage(
+          { conversationId: state.conversationId, content: trimmed },
+          { signal: controller.signal },
+        )) {
+          if (event.kind === 'chunk') {
+            setState((prev) => ({
+              ...prev,
+              messages: prev.messages.map((m) =>
+                m.id === assistantId ? { ...m, content: m.content + event.text } : m,
+              ),
+            }));
+          } else if (event.kind === 'done') {
+            setState((prev) => ({
+              ...prev,
+              conversationId: event.conversationId,
+              messages: prev.messages.map((m) =>
+                m.id === assistantId ? { ...m, streaming: false, provider: event.provider } : m,
+              ),
+            }));
+          } else {
+            errored = { code: event.code, message: event.message };
+          }
+        }
+      } catch {
+        errored = { code: 'network_error', message: 'Connection interrupted.' };
+      }
+
+      setState((prev) => ({
+        ...prev,
+        sending: false,
+        error: errored,
+        // Drop the empty assistant placeholder if the turn failed before any text.
+        messages: errored
+          ? prev.messages.filter((m) => !(m.id === assistantId && m.content === ''))
+          : prev.messages.map((m) => (m.id === assistantId ? { ...m, streaming: false } : m)),
+      }));
+    },
+    [state.conversationId],
+  );
+
+  return {
+    messages: state.messages,
+    conversationId: state.conversationId,
+    sending: state.sending,
+    error: state.error,
+    send,
+    reset,
+    loadConversation,
+  };
+}
