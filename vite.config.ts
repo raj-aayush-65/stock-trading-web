@@ -47,6 +47,10 @@ const config: ViteConfigWithTest = {
         'src/features/**/AuthContext.tsx',
         'src/features/**/RequireAuth.tsx',
         'src/features/realtime/**',
+        // Market: canvas chart (render-only; pure mapping in chartData.ts is
+        // tested) and query/mutation-driven interactive widgets (e2e-covered).
+        'src/features/market/PriceChart.tsx',
+        'src/features/market/AddToWatchlist.tsx',
         'src/features/**/types.ts', // type-only declarations (no runtime)
         'src/features/**/schemas.ts', // declarative Zod schemas (validated via forms + e2e)
         'src/features/**/api.ts', // thin API bindings over apiClient (e2e-covered)

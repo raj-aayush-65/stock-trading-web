@@ -1,7 +1,7 @@
 import { Outlet } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AppShell, type NavItem } from '@/ui';
-import { ChatIcon, OverviewIcon } from '@/ui/icons';
+import { ChatIcon, OverviewIcon, SearchIcon, WatchlistIcon } from '@/ui/icons';
 import { LiveIndicator } from '@/features/realtime/LiveIndicator';
 
 /**
@@ -14,6 +14,8 @@ export function AppLayout() {
   const navItems: NavItem[] = [
     { to: '/', label: t('common.overview'), icon: OverviewIcon },
     { to: '/chat', label: t('chat.nav'), icon: ChatIcon },
+    { to: '/market', label: t('market.nav'), icon: SearchIcon },
+    { to: '/watchlists', label: t('market.watchlistsNav'), icon: WatchlistIcon },
   ];
 
   return (

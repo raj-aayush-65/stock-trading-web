@@ -7,6 +7,7 @@ import { chat } from './chat';
 import { common } from './common';
 import { connection } from './connection';
 import { dashboard } from './dashboard';
+import { market } from './market';
 
 export const en = {
   common,
@@ -14,6 +15,7 @@ export const en = {
   auth,
   dashboard,
   chat,
+  market,
 } as const;
 
 export type TranslationResources = typeof en;
