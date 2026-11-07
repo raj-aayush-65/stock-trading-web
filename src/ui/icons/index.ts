@@ -1,0 +1,7 @@
+/** Named exports of library icons; never maintain SVG paths in application code. */
+export { default as MenuIcon } from '@mui/icons-material/MenuRounded';
+export { default as OverviewIcon } from '@mui/icons-material/DashboardOutlined';
+export { default as TrendIcon } from '@mui/icons-material/TrendingUpRounded';
+export { default as WatchlistIcon } from '@mui/icons-material/BookmarkBorderRounded';
+export { default as LightModeIcon } from '@mui/icons-material/LightModeOutlined';
+export { default as DarkModeIcon } from '@mui/icons-material/DarkModeOutlined';

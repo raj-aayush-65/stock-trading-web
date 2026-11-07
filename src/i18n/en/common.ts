@@ -1,5 +1,6 @@
 export const common = {
   appName: 'Stock Trading',
+  overview: 'Overview',
   signIn: 'Sign in',
   signOut: 'Sign out',
   createAccount: 'Create account',

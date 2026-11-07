@@ -50,7 +50,6 @@ const config: ViteConfigWithTest = {
         'src/features/**/types.ts', // type-only declarations (no runtime)
         'src/features/**/schemas.ts', // declarative Zod schemas (validated via forms + e2e)
         'src/features/**/api.ts', // thin API bindings over apiClient (e2e-covered)
-        'src/features/**/mockData.ts', // sample/demo fixtures (not a feature)
         'src/i18n/**', // i18n config + locale data (no logic)
         'src/ui/form/**', // RHF-bound field wrappers (Controller glue, e2e-covered)
         'src/ui/shell/**', // presentational app chrome (header/sidebar, e2e-covered)

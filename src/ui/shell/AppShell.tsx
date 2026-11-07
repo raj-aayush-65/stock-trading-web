@@ -1,42 +1,50 @@
-import { memo, type ReactNode } from 'react';
-import { tokens, useTheme } from '../theme';
+import { memo, useRef, useState, type ReactNode } from 'react';
+import { useTheme } from '../theme';
+import { themeVariables } from '../theme/theme';
 import { Header } from './Header';
 import { Sidebar, type NavItem } from './Sidebar';
-
 interface AppShellProps {
   title: string;
   navItems: NavItem[];
   headerRight?: ReactNode;
-  /** The routed content. Only this subtree changes on navigation. */
   children: ReactNode;
 }
-
-/**
- * Persistent app chrome: header + sidebar stay mounted; only `children` (the
- * routed content) swaps on navigation. Header and Sidebar are memoized so they
- * don't re-render when the content changes.
- */
 export const AppShell = memo(function AppShell({
   title,
   navItems,
   headerRight,
   children,
 }: AppShellProps) {
-  const { color } = useTheme();
+  const theme = useTheme();
+  const [expanded, setExpanded] = useState(false);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const closeNavigation = () => {
+    setExpanded(false);
+    toggleRef.current?.focus();
+  };
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
-      <Header title={title} right={headerRight} />
-      <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
-        <Sidebar items={navItems} />
-        <main
-          style={{
-            flex: 1,
-            overflow: 'auto',
-            padding: tokens.space.xl,
-            backgroundColor: color.background,
-            color: color.text,
-          }}
-        >
+    <div
+      className="app-shell"
+      style={themeVariables(theme)}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && expanded) closeNavigation();
+      }}
+    >
+      <a className="skip-link" href="#main-content">
+        Skip to content
+      </a>
+      <Header
+        title={title}
+        right={headerRight}
+        expanded={expanded}
+        toggleRef={toggleRef}
+        onToggle={() => setExpanded(!expanded)}
+      />
+      <div className="app-body">
+        <div id="main-navigation" className="navigation-container" hidden={!expanded}>
+          <Sidebar items={navItems} onNavigate={closeNavigation} />
+        </div>
+        <main id="main-content" className="main-content" tabIndex={-1}>
           {children}
         </main>
       </div>

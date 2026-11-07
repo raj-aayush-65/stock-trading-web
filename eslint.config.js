@@ -33,6 +33,20 @@ export default tseslint.config(
     },
   },
   {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/**/*.test.{ts,tsx}', 'src/test/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'JSXOpeningElement[name.name=/^(svg|path|button|input)$/]',
+          message:
+            'Use the Material UI-backed src/ui controls and @mui/icons-material icons. Do not hand-code native controls or SVG icons.',
+        },
+      ],
+    },
+  },
+  {
     // React context files intentionally export a Provider component plus its
     // hook/consumer. That is the idiomatic pattern; the fast-refresh rule's
     // "only export components" doesn't apply to these.

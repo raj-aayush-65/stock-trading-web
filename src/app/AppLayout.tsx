@@ -10,7 +10,7 @@ import { LiveIndicator } from '@/features/realtime/LiveIndicator';
 export function AppLayout() {
   const { t } = useTranslation();
 
-  const navItems: NavItem[] = [{ to: '/', label: t('common.appName') }];
+  const navItems: NavItem[] = [{ to: '/', label: t('common.overview') }];
 
   return (
     <AppShell title={t('common.appName')} navItems={navItems} headerRight={<LiveIndicator />}>

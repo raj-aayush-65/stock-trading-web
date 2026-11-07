@@ -1,35 +1,39 @@
-import { memo } from 'react';
-import { ThemeToggle, tokens, useTheme } from '../theme';
-
+import { memo, type ReactNode, type Ref } from 'react';
+import { ThemeToggle } from '../theme';
+import { IconButton } from '../icon-button';
+import { MenuIcon, TrendIcon } from '../icons';
 interface HeaderProps {
   title: string;
-  /** Rendered on the right (e.g. live indicator, user menu). */
-  right?: React.ReactNode;
+  right?: ReactNode;
+  expanded: boolean;
+  onToggle: () => void;
+  toggleRef: Ref<HTMLButtonElement>;
 }
-
-/**
- * Persistent top bar. Memoized so it only re-renders when its own props change
- * (title / right), not on every content/route change.
- */
-export const Header = memo(function Header({ title, right }: HeaderProps) {
-  const { color } = useTheme();
+export const Header = memo(function Header({
+  title,
+  right,
+  expanded,
+  onToggle,
+  toggleRef,
+}: HeaderProps) {
   return (
-    <header
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        padding: `${tokens.space.md}px ${tokens.space.xl}px`,
-        borderBottom: `1px solid ${color.border}`,
-        backgroundColor: color.surface,
-        color: color.text,
-        position: 'sticky',
-        top: 0,
-        zIndex: 10,
-      }}
-    >
-      <strong style={{ fontSize: tokens.font.lg }}>{title}</strong>
-      <div style={{ display: 'flex', alignItems: 'center', gap: tokens.space.md }}>
+    <header className="app-header">
+      <div className="header-brand">
+        <IconButton
+          ref={toggleRef}
+          onClick={onToggle}
+          aria-label={expanded ? 'Collapse navigation' : 'Expand navigation'}
+          aria-expanded={expanded}
+          aria-controls="main-navigation"
+        >
+          <MenuIcon />
+        </IconButton>
+        <span className="brand-mark">
+          <TrendIcon />
+        </span>
+        <strong>{title}</strong>
+      </div>
+      <div className="header-actions">
         {right}
         <ThemeToggle />
       </div>

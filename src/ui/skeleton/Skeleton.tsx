@@ -1,36 +1,28 @@
-import { tokens, useTheme } from '../theme';
-
+import MuiSkeleton from '@mui/material/Skeleton';
+import { tokens } from '../theme';
 export interface SkeletonProps {
   width?: number | string;
   height?: number | string;
   radius?: number;
   style?: React.CSSProperties;
 }
-
-/**
- * Shimmering placeholder block. Use these to mirror content layout while data
- * loads — the default loading state across the app (never a blank screen).
- */
-export function Skeleton({ width = '100%', height = 16, radius, style }: SkeletonProps) {
-  const { color } = useTheme();
+export function Skeleton({
+  width = '100%',
+  height = 16,
+  radius = tokens.radius.sm,
+  style,
+}: SkeletonProps) {
   return (
-    <span
+    <MuiSkeleton
       aria-hidden
-      style={{
-        display: 'block',
-        width,
-        height,
-        borderRadius: radius ?? tokens.radius.sm,
-        background: `linear-gradient(90deg, ${color.surface} 25%, ${color.border} 37%, ${color.surface} 63%)`,
-        backgroundSize: '400% 100%',
-        animation: 'st-skeleton 1.4s ease infinite',
-        ...style,
-      }}
+      variant="rectangular"
+      animation="wave"
+      width={width}
+      height={height}
+      style={{ borderRadius: radius, ...style }}
     />
   );
 }
-
-/** Convenience: a stack of text-line skeletons. */
 export function SkeletonText({ lines = 3 }: { lines?: number }) {
   return (
     <span style={{ display: 'flex', flexDirection: 'column', gap: tokens.space.sm }}>

@@ -6,11 +6,20 @@ Responsive web client for the Stock Trading app.
 - **Build tool:** Vite
 - **Data fetching:** TanStack Query
 - **Routing:** React Router
+- **Components:** Material UI with Emotion, wrapped by `src/ui/`
+- **Icons:** `@mui/icons-material`, named exports through `src/ui/icons`
 - **Tooling:** ESLint + Prettier + `tsc` (same `check:fix` convention as the rest of the repo)
 
 > Status: **auth implemented.** Login/signup screens, a typed API client with
 > refresh-on-401, route guards, and a live WebSocket heartbeat indicator. The
-> dashboard shows sample data.
+> dashboard shows an explicit unconnected empty state, without fabricated prices.
+
+Material UI is the approved free web component library. Reuse `src/ui/` wrappers
+for buttons, inputs, cards, badges, icon buttons, empty states and feedback.
+`MaterialThemeProvider` maps the existing persisted theme to Material UI once at
+the app root. Semantic HTML page structure is allowed; hand-written SVG icons and
+native button/input replacements are rejected by ESLint outside tests. No paid
+MUI X components or external icon/font service is used.
 
 ---
 

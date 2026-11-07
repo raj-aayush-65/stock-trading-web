@@ -1,53 +1,41 @@
 import { memo } from 'react';
 import { NavLink } from 'react-router-dom';
-import { tokens, useTheme } from '../theme';
-
+import List from '@mui/material/List';
+import ListItemButton from '@mui/material/ListItemButton';
+import ListItemIcon from '@mui/material/ListItemIcon';
+import ListItemText from '@mui/material/ListItemText';
+import { OverviewIcon } from '../icons';
+import { Badge } from '../badge';
 export interface NavItem {
   to: string;
   label: string;
 }
-
 interface SidebarProps {
   items: NavItem[];
+  onNavigate: () => void;
 }
-
-/**
- * Persistent side navigation. Memoized so it does not re-render when the routed
- * content changes — only when its `items` change. Active state is handled by
- * NavLink without re-rendering siblings.
- */
-export const Sidebar = memo(function Sidebar({ items }: SidebarProps) {
-  const { color } = useTheme();
+export const Sidebar = memo(function Sidebar({ items, onNavigate }: SidebarProps) {
   return (
-    <nav
-      aria-label="Main"
-      style={{
-        width: 220,
-        flexShrink: 0,
-        borderRight: `1px solid ${color.border}`,
-        backgroundColor: color.surface,
-        padding: tokens.space.md,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: tokens.space.xs,
-      }}
-    >
-      {items.map((item) => (
-        <NavLink
-          key={item.to}
-          to={item.to}
-          style={({ isActive }) => ({
-            padding: `${tokens.space.sm}px ${tokens.space.md}px`,
-            borderRadius: tokens.radius.sm,
-            textDecoration: 'none',
-            color: isActive ? color.primaryText : color.text,
-            backgroundColor: isActive ? color.primary : 'transparent',
-            fontSize: tokens.font.md,
-          })}
-        >
-          {item.label}
-        </NavLink>
-      ))}
+    <nav aria-label="Main" className="sidebar">
+      <p className="eyebrow">WORKSPACE</p>
+      <List disablePadding>
+        {items.map((item) => (
+          <ListItemButton key={item.to} component={NavLink} to={item.to} end onClick={onNavigate}>
+            <ListItemIcon sx={{ minWidth: 36 }}>
+              <OverviewIcon />
+            </ListItemIcon>
+            <ListItemText primary={item.label} />
+          </ListItemButton>
+        ))}
+      </List>
+      <div className="sidebar-note">
+        <Badge>Personal workspace</Badge>
+        <p className="muted">
+          A little more clarity.
+          <br />
+          One trade at a time.
+        </p>
+      </div>
     </nav>
   );
 });

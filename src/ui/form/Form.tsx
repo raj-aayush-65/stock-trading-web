@@ -1,6 +1,7 @@
 import type { FieldValues, FormState } from 'react-hook-form';
 import type { ReactNode } from 'react';
-import { tokens, useTheme } from '../theme';
+import Alert from '@mui/material/Alert';
+import { tokens } from '../theme';
 
 interface FormLike<TValues extends FieldValues> {
   submit: (e?: React.BaseSyntheticEvent) => Promise<void>;
@@ -31,7 +32,6 @@ export function Form<TValues extends FieldValues>({
   children,
   gap = tokens.space.lg,
 }: FormProps<TValues>) {
-  const { color } = useTheme();
   const rootError = form.formState.errors.root?.message;
 
   return (
@@ -40,11 +40,7 @@ export function Form<TValues extends FieldValues>({
       noValidate
       style={{ display: 'flex', flexDirection: 'column', gap }}
     >
-      {rootError && (
-        <span role="alert" style={{ color: color.danger, fontSize: tokens.font.sm }}>
-          {rootError}
-        </span>
-      )}
+      {rootError && <Alert severity="error">{rootError}</Alert>}
       {children}
     </form>
   );

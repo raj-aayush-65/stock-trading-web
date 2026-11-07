@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import userEvent, { PointerEventsCheckLevel } from '@testing-library/user-event';
 import { Button } from '.';
 
 describe('Button', () => {
@@ -30,7 +30,9 @@ describe('Button', () => {
         Nope
       </Button>,
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Nope' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Nope' }), {
+      pointerEventsCheck: PointerEventsCheckLevel.Never,
+    });
     expect(onClick).not.toHaveBeenCalled();
   });
 

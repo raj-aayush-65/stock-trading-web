@@ -6,6 +6,8 @@
  * read `theme.color.X` and automatically restyle when the scheme flips.
  */
 
+import type { CSSProperties } from 'react';
+
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 export const radius = { sm: 6, md: 10, lg: 16, pill: 999 } as const;
 export const font = { sm: 14, md: 16, lg: 20, xl: 28 } as const;
@@ -27,10 +29,10 @@ export interface ColorPalette {
 const light: ColorPalette = {
   text: '#0f172a',
   textMuted: '#64748b',
-  background: '#ffffff',
-  surface: '#f8fafc',
+  background: '#f4f6f8',
+  surface: '#ffffff',
   border: '#e2e8f0',
-  primary: '#2563eb',
+  primary: '#176b5b',
   primaryText: '#ffffff',
   danger: '#dc2626',
   dangerSurface: '#fef2f2',
@@ -41,10 +43,10 @@ const light: ColorPalette = {
 const dark: ColorPalette = {
   text: '#f1f5f9',
   textMuted: '#94a3b8',
-  background: '#0b1120',
-  surface: '#111827',
-  border: '#1f2937',
-  primary: '#3b82f6',
+  background: '#0c141a',
+  surface: '#142027',
+  border: '#29383f',
+  primary: '#237d6b',
   primaryText: '#ffffff',
   danger: '#f87171',
   dangerSurface: '#2a1416',
@@ -66,3 +68,17 @@ export const themes: Record<ThemeMode, Theme> = {
   light: { mode: 'light', color: light, space, radius, font },
   dark: { mode: 'dark', color: dark, space, radius, font },
 };
+
+/** Scoped variables keep auth and app chrome on the same palette. */
+export function themeVariables(theme: Theme): CSSProperties {
+  return {
+    colorScheme: theme.mode,
+    '--text': theme.color.text,
+    '--muted': theme.color.textMuted,
+    '--background': theme.color.background,
+    '--surface': theme.color.surface,
+    '--border': theme.color.border,
+    '--primary': theme.color.primary,
+    '--primary-text': theme.color.primaryText,
+  } as CSSProperties;
+}

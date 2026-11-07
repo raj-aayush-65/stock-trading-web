@@ -1,5 +1,5 @@
 export const connection = {
-  live: 'Live',
-  connecting: 'Connecting…',
-  offline: 'Offline',
+  live: 'Server connected',
+  connecting: 'Server connecting…',
+  offline: 'Server offline',
 } as const;
