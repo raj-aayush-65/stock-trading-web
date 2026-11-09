@@ -18,6 +18,11 @@ export const market = {
 
   // Provenance
   sourceAsOf: '{{source}} · as of {{time}}',
+  unknownSourceTime: 'unknown source time',
+  retrievedAt: 'Retrieved {{time}} · feed status does not confirm observation freshness',
+  priceKind_midpoint: 'Bid/ask midpoint · not a last trade or executable price',
+  priceKind_close: 'Provider close price · not a bid/ask quote',
+  priceKind_unknown: 'Price basis unavailable',
   dataWarning: 'Data warning',
   partialCoverage: 'Partial coverage for this request.',
 

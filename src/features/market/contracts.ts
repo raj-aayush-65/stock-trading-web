@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 export const provenanceSchema = z.object({
   source: z.string(),
-  asOf: z.string().datetime({ offset: true }),
+  asOf: z.string().datetime({ offset: true }).nullable(),
   ingestedAt: z.string().datetime({ offset: true }),
   feed: z.string(),
   delayStatus: z.enum(['realtime', 'delayed', 'eod', 'unknown']),
@@ -30,6 +30,7 @@ export const searchResponseSchema = z.object({
 
 export const quoteSchema = z.object({
   symbol: z.string(),
+  priceKind: z.enum(['midpoint', 'close', 'unknown']).optional(),
   price: z.string().nullable().optional(),
   bid: z.string().nullable().optional(),
   ask: z.string().nullable().optional(),
@@ -47,7 +48,7 @@ export const barSchema = z.object({
   high: z.string(),
   low: z.string(),
   close: z.string(),
-  volume: z.number(),
+  volume: z.number().int().nonnegative().nullable(),
 });
 
 export const barsResponseSchema = z.object({

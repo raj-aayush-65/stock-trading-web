@@ -17,10 +17,10 @@ function prov(partial: Partial<Provenance> = {}): Provenance {
 }
 
 describe('freshnessView', () => {
-  it('maps realtime to a success Live badge', () => {
+  it('describes realtime feed capability without claiming the observation is live', () => {
     expect(freshnessView(prov({ delayStatus: 'realtime' }))).toEqual({
-      label: 'Live',
-      severity: 'success',
+      label: 'Real-time feed',
+      severity: 'info',
     });
   });
 

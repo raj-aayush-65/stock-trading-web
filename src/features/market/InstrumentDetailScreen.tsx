@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { QuotePrice } from './QuotePrice';
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -56,9 +57,7 @@ export function InstrumentDetailScreen() {
         ) : quote.data ? (
           <Stack spacing={1}>
             <Stack direction="row" spacing={2} sx={{ alignItems: 'baseline', flexWrap: 'wrap' }}>
-              <Typography variant="h4">
-                {quote.data.quote.price ? `$${quote.data.quote.price}` : t('market.noPrice')}
-              </Typography>
+              <QuotePrice quote={quote.data.quote} />
               <AddToWatchlist symbol={symbol} />
             </Stack>
             <ProvenanceBadge provenance={quote.data.provenance} />

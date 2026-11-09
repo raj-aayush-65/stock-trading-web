@@ -13,7 +13,7 @@ import { freshnessView, hasQualityWarning, sourceLabel } from './provenance';
 export function ProvenanceBadge({ provenance }: { provenance: Provenance }) {
   const { t } = useTranslation();
   const fresh = freshnessView(provenance);
-  const asOf = new Date(provenance.asOf);
+  const asOf = provenance.asOf ? new Date(provenance.asOf) : null;
   const warning = hasQualityWarning(provenance);
 
   return (
@@ -27,8 +27,11 @@ export function ProvenanceBadge({ provenance }: { provenance: Provenance }) {
       <Typography variant="caption" color="text.secondary">
         {t('market.sourceAsOf', {
           source: sourceLabel(provenance),
-          time: asOf.toLocaleString(),
+          time: asOf ? asOf.toLocaleString() : t('market.unknownSourceTime'),
         })}
+      </Typography>
+      <Typography variant="caption" color="text.secondary">
+        {t('market.retrievedAt', { time: new Date(provenance.ingestedAt).toLocaleString() })}
       </Typography>
       {warning && (
         <Tooltip title={provenance.warnings.join(' ') || t('market.partialCoverage')}>

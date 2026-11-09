@@ -15,7 +15,7 @@ export interface FreshnessView {
 export function freshnessView(p: Provenance): FreshnessView {
   switch (p.delayStatus) {
     case 'realtime':
-      return { label: 'Live', severity: 'success' };
+      return { label: 'Real-time feed', severity: 'info' };
     case 'delayed':
       return { label: 'Delayed', severity: 'info' };
     case 'eod':
