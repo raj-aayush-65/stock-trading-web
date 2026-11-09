@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { IndicatorPanel } from '@/features/analysis/IndicatorPanel';
+import { ScreeningPanel } from '@/features/analysis/ScreeningPanel';
 import { QuotePrice } from './QuotePrice';
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -110,6 +111,7 @@ export function InstrumentDetailScreen() {
         </Stack>
       </Card>
       <IndicatorPanel symbol={symbol} timeframe={timeframe} />
+      <ScreeningPanel key={symbol} symbol={symbol} />
     </div>
   );
 }

@@ -1,5 +1,28 @@
 export const market = {
   nav: 'Markets',
+  screenTitle: 'Daily screening preview',
+  screenIntro:
+    'Compare 20 daily periods and test your liquidity filters. Defaults are editable research thresholds, not trade recommendations. Uses one instrument and one benchmark.',
+  screen_benchmark: 'Benchmark symbol',
+  screen_minimumAverageVolume: 'Minimum average volume (shares)',
+  screen_minimumAverageTradedValue: 'Minimum average close × volume',
+  screen_maximumAgeHours: 'Maximum data age (hours)',
+  screenRun: 'Run daily screen',
+  screen_passes_filters:
+    'Passes these descriptive filters. Trade eligibility has not been established.',
+  screen_fails_filters: 'Does not pass the configured filters.',
+  screen_insufficient_data: 'Cannot evaluate every filter with the available data.',
+  screen_instrumentReturnPercent: 'Instrument return (%)',
+  screen_benchmarkReturnPercent: 'Benchmark return (%)',
+  screen_excessReturnPercentagePoints: 'Excess return (percentage points)',
+  screen_averageVolume: 'Average volume · latest 20 bars',
+  screen_averageTradedValue: 'Average close × volume · source price units',
+  screen_relativeVolume: 'Latest volume / previous 20-bar average',
+  screenUnavailable: 'Unavailable',
+  screenEmpty: 'Choose filters and run the screen. No extra data is requested until then.',
+  screenApplied:
+    'Applied: volume ≥ {{minimumAverageVolume}} · close × volume ≥ {{minimumAverageTradedValue}} · age ≤ {{maximumAgeHours}} hours',
+  screenWindow: 'Included candle starts: {{start}} → {{end}}',
   indicatorsTitle: 'Technical indicators',
   indicatorsIntro: 'Calculated from {{timeframe}} candles. Periods count bars, not calendar days.',
   indicatorsRetry: 'Retry',
