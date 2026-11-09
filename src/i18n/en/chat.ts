@@ -1,5 +1,17 @@
 export const chat = {
   nav: 'Ask AI',
+  historyTitle: 'Saved conversations',
+  newConversation: 'New conversation',
+  historyError: 'Could not refresh saved conversations. Any displayed history may be outdated.',
+  noHistory: 'No saved conversations yet',
+  noHistoryBody: 'Your conversations will appear here after you send a message.',
+  retry: 'Retry',
+  deleteNamed: 'Delete {{title}}',
+  deleteTitle: 'Delete conversation?',
+  deleteBody: 'This removes the saved conversation and its messages. This cannot be undone.',
+  deleteConfirm: 'Delete conversation',
+  deleteError: 'Could not delete the conversation. Please try again.',
+  cancel: 'Cancel',
   eyebrow: 'AI RESEARCH ASSISTANT',
   title: 'Ask about a US stock or ETF',
   intro:

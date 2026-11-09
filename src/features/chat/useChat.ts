@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { chatApi } from './api';
 import type { MessagePublic } from './types';
 
@@ -16,6 +16,7 @@ interface UseChatState {
   messages: ChatMessageView[];
   conversationId: string | null;
   sending: boolean;
+  loading: boolean;
   error: { code: string; message: string } | null;
 }
 
@@ -33,34 +34,66 @@ export function useChat() {
     messages: [],
     conversationId: null,
     sending: false,
+    loading: false,
     error: null,
   });
   const abortRef = useRef<AbortController | null>(null);
+  const generation = useRef(0);
+  const busy = useRef(false);
+
+  useEffect(
+    () => () => {
+      generation.current += 1;
+      abortRef.current?.abort();
+    },
+    [],
+  );
 
   const reset = useCallback(() => {
     abortRef.current?.abort();
-    setState({ messages: [], conversationId: null, sending: false, error: null });
+    generation.current += 1;
+    busy.current = false;
+    setState({ messages: [], conversationId: null, sending: false, loading: false, error: null });
   }, []);
 
   const loadConversation = useCallback(async (id: string) => {
-    const detail = await chatApi.getConversation(id);
-    setState({
-      conversationId: detail.id,
-      sending: false,
-      error: null,
-      messages: detail.messages.map((m) => ({
-        id: m.id,
-        role: m.role,
-        content: m.content,
-        provider: m.provider,
-      })),
-    });
+    abortRef.current?.abort();
+    const request = ++generation.current;
+    busy.current = true;
+    setState({ messages: [], conversationId: null, sending: false, loading: true, error: null });
+    try {
+      const detail = await chatApi.getConversation(id);
+      if (request !== generation.current) return;
+      setState({
+        conversationId: detail.id,
+        sending: false,
+        loading: false,
+        error: null,
+        messages: detail.messages.map((m) => ({
+          id: m.id,
+          role: m.role,
+          content: m.content,
+          provider: m.provider,
+        })),
+      });
+    } catch {
+      if (request !== generation.current) return;
+      setState((prev) => ({
+        ...prev,
+        loading: false,
+        error: { code: 'history_error', message: 'Unable to load this conversation.' },
+      }));
+    } finally {
+      if (request === generation.current) busy.current = false;
+    }
   }, []);
 
   const send = useCallback(
     async (content: string) => {
       const trimmed = content.trim();
-      if (!trimmed) return;
+      if (!trimmed || busy.current) return;
+      busy.current = true;
+      const request = ++generation.current;
 
       const assistantId = nextId();
       const controller = new AbortController();
@@ -78,11 +111,13 @@ export function useChat() {
       }));
 
       let errored: { code: string; message: string } | null = null;
+      let completedId: string | undefined;
       try {
         for await (const event of chatApi.sendMessage(
           { conversationId: state.conversationId, content: trimmed },
           { signal: controller.signal },
         )) {
+          if (request !== generation.current) return;
           if (event.kind === 'chunk') {
             setState((prev) => ({
               ...prev,
@@ -91,6 +126,7 @@ export function useChat() {
               ),
             }));
           } else if (event.kind === 'done') {
+            completedId = event.conversationId;
             setState((prev) => ({
               ...prev,
               conversationId: event.conversationId,
@@ -106,15 +142,18 @@ export function useChat() {
         errored = { code: 'network_error', message: 'Connection interrupted.' };
       }
 
+      if (request !== generation.current) return;
+      busy.current = false;
       setState((prev) => ({
         ...prev,
         sending: false,
         error: errored,
         // Drop the empty assistant placeholder if the turn failed before any text.
-        messages: errored
-          ? prev.messages.filter((m) => !(m.id === assistantId && m.content === ''))
-          : prev.messages.map((m) => (m.id === assistantId ? { ...m, streaming: false } : m)),
+        messages: prev.messages
+          .filter((m) => !(errored && m.id === assistantId && m.content === ''))
+          .map((m) => (m.id === assistantId ? { ...m, streaming: false } : m)),
       }));
+      return completedId;
     },
     [state.conversationId],
   );
@@ -123,6 +162,7 @@ export function useChat() {
     messages: state.messages,
     conversationId: state.conversationId,
     sending: state.sending,
+    loading: state.loading,
     error: state.error,
     send,
     reset,
