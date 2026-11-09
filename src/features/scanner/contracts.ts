@@ -1,0 +1,79 @@
+import { z } from 'zod';
+import { provenanceSchema } from '@/features/market/contracts';
+
+const conditionSchema = z.object({ name: z.string(), met: z.boolean(), detail: z.string() });
+const scenarioSchema = z.object({ label: z.string(), price: z.string(), rMultiple: z.string() });
+
+export const setupSchema = z.object({
+  strategy: z.enum(['trend_pullback', 'breakout', 'confirmed_recovery']),
+  strategyVersion: z.string(),
+  conditionsMet: z.number(),
+  conditionsTotal: z.number(),
+  conditions: z.array(conditionSchema),
+  referencePrice: z.string(),
+  entryLevel: z.string(),
+  entryTrigger: z.string(),
+  invalidationLevel: z.string(),
+  riskPerShare: z.string(),
+  scenarioLevels: z.array(scenarioSchema),
+  holdingHorizon: z.string(),
+  estimatedCosts: z.string().nullable().optional(),
+  missingInputs: z.array(z.string()),
+  notes: z.array(z.string()),
+});
+
+export const symbolEvaluationSchema = z.object({
+  symbol: z.string(),
+  assetClass: z.enum(['stock', 'etf']),
+  status: z.enum(['evaluated', 'excluded']),
+  reasons: z.array(z.string()),
+  passesLiquidity: z.boolean(),
+  averageVolume: z.string().nullable().optional(),
+  averageTradedValue: z.string().nullable().optional(),
+  relativeVolume: z.string().nullable().optional(),
+  instrumentReturnPercent: z.string().nullable().optional(),
+  excessReturnPercentagePoints: z.string().nullable().optional(),
+  setups: z.array(setupSchema),
+  provenance: provenanceSchema.nullable().optional(),
+  evaluatedAt: z.string().datetime({ offset: true }),
+});
+
+export const rankedSetupSchema = z.object({
+  rank: z.number(),
+  symbol: z.string(),
+  assetClass: z.enum(['stock', 'etf']),
+  excessReturnPercentagePoints: z.string().nullable().optional(),
+  setup: setupSchema,
+  provenance: provenanceSchema.nullable().optional(),
+});
+
+export const universeInfoSchema = z.object({
+  configured: z.boolean(),
+  version: z.string().nullable().optional(),
+  asOf: z.string().nullable().optional(),
+  source: z.string().nullable().optional(),
+  stockCount: z.number(),
+  etfCount: z.number(),
+  error: z.string().nullable().optional(),
+});
+
+export const scanJobSchema = z.object({
+  id: z.string(),
+  status: z.enum(['running', 'completed', 'failed']),
+  universe: universeInfoSchema,
+  benchmark: z.string(),
+  strategyVersion: z.string(),
+  startedAt: z.string().datetime({ offset: true }),
+  finishedAt: z.string().datetime({ offset: true }).nullable().optional(),
+  total: z.number(),
+  attempted: z.number(),
+  evaluated: z.number(),
+  excluded: z.number(),
+  unavailable: z.number(),
+  skippedBudget: z.number(),
+  stoppedEarly: z.boolean(),
+  shortlist: z.array(symbolEvaluationSchema),
+  setups: z.array(rankedSetupSchema),
+  warnings: z.array(z.string()),
+  error: z.string().nullable().optional(),
+});

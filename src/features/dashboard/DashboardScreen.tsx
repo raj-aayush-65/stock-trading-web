@@ -1,8 +1,11 @@
 import { useTranslation } from 'react-i18next';
-import { Badge, Button, Card, EmptyState } from '@/ui';
+import { Badge, Button, Card } from '@/ui';
 import { TrendIcon } from '@/ui/icons';
 import { useAuth } from '@/features/auth/AuthContext';
-/** Presentation only: no invented prices or unimplemented actions. */
+import { LatestScanCard } from './LatestScanCard';
+import { WatchlistOverview } from './WatchlistOverview';
+
+/** Connected overview: real watchlist quotes (with provenance) and the latest scan. */
 export function DashboardScreen() {
   const { user, logout } = useAuth();
   const { t } = useTranslation();
@@ -30,9 +33,8 @@ export function DashboardScreen() {
         <Card aria-labelledby="watchlist-title">
           <div className="panel-heading">
             <h2 id="watchlist-title">{t('dashboard.watchlist')}</h2>
-            <span className="muted">{t('dashboard.notConnected')}</span>
           </div>
-          <EmptyState title={t('dashboard.emptyTitle')} description={t('dashboard.emptyBody')} />
+          <WatchlistOverview />
         </Card>
         <Card as="aside" aria-labelledby="workspace-title">
           <p className="eyebrow">{t('dashboard.personal')}</p>
@@ -48,11 +50,12 @@ export function DashboardScreen() {
             </div>
             <div>
               <dt>{t('dashboard.data')}</dt>
-              <dd>{t('dashboard.notConnected')}</dd>
+              <dd>{t('dashboard.dataValue')}</dd>
             </div>
           </dl>
           <p className="muted">{t('dashboard.future')}</p>
         </Card>
+        <LatestScanCard />
       </div>
       <footer className="workspace-footer">
         <span className="muted">{t('dashboard.signedInAs', { name: user?.displayName })}</span>

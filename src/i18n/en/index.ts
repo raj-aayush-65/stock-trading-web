@@ -8,6 +8,7 @@ import { common } from './common';
 import { connection } from './connection';
 import { dashboard } from './dashboard';
 import { market } from './market';
+import { filings, scanner } from './scanner';
 
 export const en = {
   common,
@@ -16,6 +17,8 @@ export const en = {
   dashboard,
   chat,
   market,
+  scanner,
+  filings,
 } as const;
 
 export type TranslationResources = typeof en;

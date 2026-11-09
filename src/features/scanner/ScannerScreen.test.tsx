@@ -1,0 +1,174 @@
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { renderWithApp } from '@/test/renderWithApp';
+import { ScannerScreen } from './ScannerScreen';
+import { scannerApi } from './api';
+import { scanJobSchema } from './contracts';
+import type { ScanJob } from './types';
+
+vi.mock('./api', () => ({
+  scannerApi: { universe: vi.fn(), latest: vi.fn(), startScan: vi.fn(), get: vi.fn() },
+}));
+
+const provenance = {
+  source: 'fixture',
+  feed: 'test',
+  asOf: '2026-11-06T00:00:00Z',
+  ingestedAt: '2026-11-07T00:00:00Z',
+  delayStatus: 'delayed',
+  marketTimezone: 'America/New_York',
+  warnings: [],
+};
+const universe = {
+  configured: true,
+  version: 'v1',
+  asOf: '2026-11-09',
+  source: 'owner list',
+  stockCount: 3,
+  etfCount: 1,
+};
+const setup = {
+  strategy: 'trend_pullback',
+  strategyVersion: 'strategies-v1',
+  conditionsMet: 6,
+  conditionsTotal: 6,
+  conditions: [{ name: 'close_above_sma50', met: true, detail: 'Close above SMA50.' }],
+  referencePrice: '137.60',
+  entryLevel: '139.80',
+  entryTrigger: 'Wait for a later completed candle to close above 139.80.',
+  invalidationLevel: '136.60',
+  riskPerShare: '3.20',
+  scenarioLevels: [{ label: '1R scenario level', price: '143.00', rMultiple: '1' }],
+  holdingHorizon: 'About 3-4 trading days (planning assumption, not a forecast).',
+  estimatedCosts: null,
+  missingInputs: ['Broker fees, spread and slippage assumptions are not configured.'],
+  notes: [],
+};
+function job(over: Record<string, unknown> = {}): ScanJob {
+  return scanJobSchema.parse({
+    id: 'j1',
+    status: 'completed',
+    universe,
+    benchmark: 'SPY',
+    strategyVersion: 'strategies-v1',
+    startedAt: '2026-11-09T00:00:00Z',
+    finishedAt: '2026-11-09T00:05:00Z',
+    total: 4,
+    attempted: 4,
+    evaluated: 4,
+    excluded: 0,
+    unavailable: 0,
+    skippedBudget: 0,
+    stoppedEarly: false,
+    shortlist: [
+      {
+        symbol: 'AAA',
+        assetClass: 'stock',
+        status: 'evaluated',
+        reasons: [],
+        passesLiquidity: true,
+        excessReturnPercentagePoints: '4.2000',
+        relativeVolume: '1.1000',
+        setups: [setup],
+        provenance,
+        evaluatedAt: '2026-11-09T00:00:00Z',
+      },
+    ],
+    setups: [
+      {
+        rank: 1,
+        symbol: 'AAA',
+        assetClass: 'stock',
+        excessReturnPercentagePoints: '4.2000',
+        setup,
+        provenance,
+      },
+    ],
+    warnings: ['Universe is a snapshot; survivorship bias applies.'],
+    ...over,
+  });
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(scannerApi.universe).mockResolvedValue(universe);
+  vi.mocked(scannerApi.latest).mockResolvedValue(null);
+});
+
+it('explains an unconfigured universe and disables scanning', async () => {
+  vi.mocked(scannerApi.universe).mockResolvedValue({
+    configured: false,
+    stockCount: 0,
+    etfCount: 0,
+  });
+  renderWithApp(<ScannerScreen />);
+  expect(await screen.findByText(/No scan universe is configured/)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Run scan' })).toBeDisabled();
+});
+
+it('surfaces a server-reported universe error instead of the generic message', async () => {
+  vi.mocked(scannerApi.universe).mockResolvedValue({
+    configured: false,
+    stockCount: 0,
+    etfCount: 0,
+    error: 'Universe file could not be read as JSON.',
+  });
+  renderWithApp(<ScannerScreen />);
+  expect(await screen.findByText('Universe file could not be read as JSON.')).toBeInTheDocument();
+});
+
+it('starts a scan only on explicit click', async () => {
+  vi.mocked(scannerApi.startScan).mockResolvedValue(job({ status: 'running' }));
+  renderWithApp(<ScannerScreen />);
+  const button = await screen.findByRole('button', { name: 'Run scan' });
+  await waitFor(() => expect(button).toBeEnabled());
+  expect(scannerApi.startScan).not.toHaveBeenCalled();
+  await userEvent.click(button);
+  await waitFor(() => expect(scannerApi.startScan).toHaveBeenCalledOnce());
+});
+
+it('shows determinate progress while a scan runs', async () => {
+  vi.mocked(scannerApi.latest).mockResolvedValue(
+    job({ status: 'running', attempted: 1, finishedAt: null }),
+  );
+  renderWithApp(<ScannerScreen />);
+  expect(await screen.findByText('1 of 4 symbols processed')).toBeInTheDocument();
+  expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '25');
+});
+
+it('presents setups with invalidation, scenarios, provenance and missing inputs', async () => {
+  vi.mocked(scannerApi.latest).mockResolvedValue(job());
+  renderWithApp(<ScannerScreen />);
+  expect(await screen.findByText('Qualifying setups (1)')).toBeInTheDocument();
+  expect(screen.getByText('$136.60')).toBeInTheDocument(); // invalidation
+  expect(screen.getByText('1R scenario level: $143.00 (1R)')).toBeInTheDocument();
+  expect(screen.getByText(/Broker fees, spread and slippage/)).toBeInTheDocument();
+  expect(screen.getByText('Delayed')).toBeInTheDocument(); // freshness is shown, never "live"
+  expect(screen.getByText(/survivorship bias/)).toBeInTheDocument();
+  expect(screen.getByRole('table')).toBeInTheDocument(); // shortlist
+});
+
+it('treats no qualifying setups as a valid result without loosening rules', async () => {
+  vi.mocked(scannerApi.latest).mockResolvedValue(job({ setups: [], shortlist: [] }));
+  renderWithApp(<ScannerScreen />);
+  expect(await screen.findByText('No setups met every rule')).toBeInTheDocument();
+  expect(screen.queryByRole('table')).not.toBeInTheDocument();
+});
+
+it('reports partial coverage counts and failed scans', async () => {
+  vi.mocked(scannerApi.latest).mockResolvedValue(
+    job({
+      status: 'failed',
+      error: 'Benchmark SPY data unavailable: down',
+      setups: [],
+      shortlist: [],
+      evaluated: 2,
+      excluded: 1,
+      unavailable: 1,
+      skippedBudget: 0,
+    }),
+  );
+  renderWithApp(<ScannerScreen />);
+  expect(await screen.findByText('Benchmark SPY data unavailable: down')).toBeInTheDocument();
+  expect(screen.getByText(/2 evaluated · 1 excluded · 1 unavailable/)).toBeInTheDocument();
+});

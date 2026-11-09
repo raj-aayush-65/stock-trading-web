@@ -9,6 +9,7 @@ import { ChatScreen } from '@/features/chat/ChatScreen';
 import { MarketSearchScreen } from '@/features/market/MarketSearchScreen';
 import { InstrumentDetailScreen } from '@/features/market/InstrumentDetailScreen';
 import { WatchlistsScreen } from '@/features/market/WatchlistsScreen';
+import { ScannerScreen } from '@/features/scanner/ScannerScreen';
 import { AppLayout } from '@/app/AppLayout';
 import { ToastViewport, useTheme } from '@/ui';
 
@@ -36,6 +37,7 @@ export function App() {
               <Route path="/market" element={<MarketSearchScreen />} />
               <Route path="/market/:symbol" element={<InstrumentDetailScreen />} />
               <Route path="/watchlists" element={<WatchlistsScreen />} />
+              <Route path="/scanner" element={<ScannerScreen />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

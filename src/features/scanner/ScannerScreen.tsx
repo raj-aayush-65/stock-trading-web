@@ -1,0 +1,285 @@
+import { useNavigate } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import Chip from '@mui/material/Chip';
+import LinearProgress from '@mui/material/LinearProgress';
+import Link from '@mui/material/Link';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableContainer from '@mui/material/TableContainer';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import { Badge, Button, Card, EmptyState, Skeleton } from '@/ui';
+import { ApiError } from '@/lib/apiClient';
+import { useToast } from '@/lib/toast/useToast';
+import { ProvenanceBadge } from '@/features/market/ProvenanceBadge';
+import { scannerApi } from './api';
+import type { RankedSetup } from './types';
+
+/** Scanner screen: start/poll a scan, view the shortlist and qualifying setups. */
+export function ScannerScreen() {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  const universe = useQuery({
+    queryKey: ['scanner', 'universe'],
+    queryFn: () => scannerApi.universe(),
+  });
+  const latest = useQuery({
+    queryKey: ['scanner', 'latest'],
+    queryFn: () => scannerApi.latest(),
+    refetchInterval: (query) => (query.state.data?.status === 'running' ? 3000 : false),
+  });
+  const start = useMutation({
+    mutationFn: () => scannerApi.startScan(),
+    onSuccess: () => {
+      toast.info(t('scanner.started'));
+      void queryClient.invalidateQueries({ queryKey: ['scanner', 'latest'] });
+    },
+    onError: (error) =>
+      toast.error(error instanceof ApiError ? error.message : t('scanner.genericError')),
+  });
+
+  const job = latest.data;
+  const running = job?.status === 'running';
+
+  return (
+    <div className="workspace">
+      <section className="workspace-heading">
+        <div>
+          <p className="eyebrow">{t('scanner.eyebrow')}</p>
+          <h1>{t('scanner.title')}</h1>
+          <p className="muted">{t('scanner.intro')}</p>
+        </div>
+        <Badge>{t('scanner.badge')}</Badge>
+      </section>
+
+      {/* Universe status */}
+      <Card>
+        <Stack spacing={1}>
+          <Typography component="h2" variant="h6">
+            {t('scanner.universeTitle')}
+          </Typography>
+          {universe.isLoading ? (
+            <Skeleton height={40} />
+          ) : universe.data?.configured ? (
+            <Typography variant="body2" color="text.secondary">
+              {t('scanner.universeConfigured', {
+                version: universe.data.version,
+                stocks: universe.data.stockCount,
+                etfs: universe.data.etfCount,
+                source: universe.data.source,
+              })}
+            </Typography>
+          ) : (
+            <Alert severity="info">
+              {universe.data?.error ?? t('scanner.universeNotConfigured')}
+            </Alert>
+          )}
+          <Button
+            onClick={() => start.mutate()}
+            loading={start.isPending || running}
+            disabled={!universe.data?.configured}
+          >
+            {running ? t('scanner.running') : t('scanner.startScan')}
+          </Button>
+        </Stack>
+      </Card>
+
+      {/* Progress / results */}
+      {running && job && (
+        <Card>
+          <Stack spacing={1}>
+            <Typography variant="body2">
+              {t('scanner.progress', {
+                attempted: job.attempted,
+                total: job.total,
+              })}
+            </Typography>
+            <LinearProgress
+              variant="determinate"
+              value={job.total ? (job.attempted / job.total) * 100 : 0}
+            />
+          </Stack>
+        </Card>
+      )}
+
+      {job && job.status !== 'running' && (
+        <Stack spacing={2}>
+          {job.status === 'failed' && (
+            <Alert severity="error">{job.error ?? t('scanner.genericError')}</Alert>
+          )}
+
+          {/* Setups */}
+          {job.setups.length > 0 ? (
+            <Card>
+              <Stack spacing={2}>
+                <Typography component="h2" variant="h6">
+                  {t('scanner.setupsTitle', { count: job.setups.length })}
+                </Typography>
+                {job.setups.map((ranked) => (
+                  <SetupCard
+                    key={ranked.symbol}
+                    ranked={ranked}
+                    onOpen={(s) => navigate(`/market/${s}`)}
+                  />
+                ))}
+              </Stack>
+            </Card>
+          ) : job.status === 'completed' ? (
+            <Card>
+              <EmptyState
+                title={t('scanner.noSetupsTitle')}
+                description={t('scanner.noSetupsBody')}
+              />
+            </Card>
+          ) : null}
+
+          {/* Shortlist: the liquid candidates ranked by excess return vs the benchmark */}
+          {job.shortlist.length > 0 && (
+            <Card>
+              <Stack spacing={1}>
+                <Typography component="h2" variant="h6">
+                  {t('scanner.shortlistTitle', { count: job.shortlist.length })}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {t('scanner.shortlistNote', { benchmark: job.benchmark })}
+                </Typography>
+                <TableContainer>
+                  <Table
+                    size="small"
+                    aria-label={t('scanner.shortlistTitle', { count: job.shortlist.length })}
+                  >
+                    <TableHead>
+                      <TableRow>
+                        <TableCell>{t('scanner.colSymbol')}</TableCell>
+                        <TableCell align="right">{t('scanner.colExcess')}</TableCell>
+                        <TableCell align="right">{t('scanner.colRelVol')}</TableCell>
+                        <TableCell>{t('scanner.colSetup')}</TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {job.shortlist.map((row) => (
+                        <TableRow key={row.symbol}>
+                          <TableCell>
+                            <Link
+                              component="button"
+                              onClick={() => navigate(`/market/${row.symbol}`)}
+                            >
+                              {row.symbol}
+                            </Link>{' '}
+                            <Typography component="span" variant="caption" color="text.secondary">
+                              {row.assetClass.toUpperCase()}
+                            </Typography>
+                          </TableCell>
+                          <TableCell align="right">
+                            {row.excessReturnPercentagePoints ?? '—'}
+                          </TableCell>
+                          <TableCell align="right">{row.relativeVolume ?? '—'}</TableCell>
+                          <TableCell>
+                            {row.setups.length > 0
+                              ? row.setups.map((s) => s.strategy.replace(/_/g, ' ')).join(', ')
+                              : t('scanner.noSetup')}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              </Stack>
+            </Card>
+          )}
+
+          {/* Coverage */}
+          <Card>
+            <Stack spacing={0.5}>
+              <Typography variant="body2" color="text.secondary">
+                {t('scanner.coverage', {
+                  evaluated: job.evaluated,
+                  excluded: job.excluded,
+                  total: job.total,
+                  unavailable: job.unavailable,
+                  skipped: job.skippedBudget,
+                })}
+              </Typography>
+              {job.warnings.map((w, i) => (
+                <Typography key={i} variant="caption" color="text.secondary">
+                  {w}
+                </Typography>
+              ))}
+            </Stack>
+          </Card>
+        </Stack>
+      )}
+    </div>
+  );
+}
+
+function SetupCard({ ranked, onOpen }: { ranked: RankedSetup; onOpen: (symbol: string) => void }) {
+  const { t } = useTranslation();
+  const { setup } = ranked;
+  return (
+    <Card>
+      <Stack spacing={1}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+          <Chip size="small" label={`#${ranked.rank}`} color="primary" />
+          <Link component="button" variant="h6" onClick={() => onOpen(ranked.symbol)}>
+            {ranked.symbol}
+          </Link>
+          <Chip size="small" variant="outlined" label={ranked.assetClass.toUpperCase()} />
+          <Chip size="small" variant="outlined" label={setup.strategy.replace(/_/g, ' ')} />
+        </Stack>
+        <Typography variant="body2">{setup.entryTrigger}</Typography>
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(4, 1fr)' },
+            gap: 1.5,
+          }}
+        >
+          <MetricCell label={t('scanner.entry')} value={`$${setup.entryLevel}`} />
+          <MetricCell label={t('scanner.invalidation')} value={`$${setup.invalidationLevel}`} />
+          <MetricCell label={t('scanner.riskPerShare')} value={`$${setup.riskPerShare}`} />
+          <MetricCell
+            label={t('scanner.excess')}
+            value={
+              ranked.excessReturnPercentagePoints ? `${ranked.excessReturnPercentagePoints}pp` : '—'
+            }
+          />
+        </Box>
+        {setup.scenarioLevels.map((s) => (
+          <Typography key={s.label} variant="caption" color="text.secondary">
+            {s.label}: ${s.price} ({s.rMultiple}R)
+          </Typography>
+        ))}
+        <Typography variant="caption" color="text.secondary">
+          {setup.holdingHorizon}
+        </Typography>
+        {ranked.provenance && <ProvenanceBadge provenance={ranked.provenance} />}
+        {setup.missingInputs.map((m) => (
+          <Typography key={m} variant="caption" color="warning.main">
+            {m}
+          </Typography>
+        ))}
+      </Stack>
+    </Card>
+  );
+}
+
+function MetricCell({ label, value }: { label: string; value: string }) {
+  return (
+    <Box>
+      <Typography variant="caption" color="text.secondary">
+        {label}
+      </Typography>
+      <Typography variant="body2">{value}</Typography>
+    </Box>
+  );
+}
