@@ -29,6 +29,20 @@ describe('MessageBubble', () => {
     expect(screen.getByText(/via groq/i)).toBeInTheDocument();
   });
 
+  it('renders assistant markdown tables, bold text and cell line breaks', () => {
+    const { container } = renderBubble({
+      id: '4',
+      role: 'assistant',
+      content: '**Title**\n\n| Item | Details |\n|---|---|\n| **Bid** | a<br>b |',
+      streaming: false,
+    });
+    expect(screen.getByRole('table')).toBeInTheDocument();
+    expect(screen.getByText('Title').tagName).toBe('STRONG');
+    expect(container.querySelector('td br')).not.toBeNull();
+    expect(container.textContent).not.toContain('<br>');
+    expect(container.textContent).not.toContain('**');
+  });
+
   it('hides the provider tag while streaming', () => {
     renderBubble({
       id: '3',

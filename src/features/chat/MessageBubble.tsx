@@ -5,6 +5,7 @@ import AccordionSummary from '@mui/material/AccordionSummary';
 import AccordionDetails from '@mui/material/AccordionDetails';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { useTranslation } from 'react-i18next';
+import { MarkdownContent } from './MarkdownContent';
 import type { ChatMessageView } from './useChat';
 
 /** One chat turn. User turns align right; assistant turns left with a provider tag. */
@@ -34,14 +35,18 @@ export function MessageBubble({ message }: { message: ChatMessageView }) {
           color: isUser ? 'primary.contrastText' : 'text.primary',
         }}
       >
-        <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-          {content}
-          {message.streaming && (
-            <Box component="span" aria-hidden sx={{ opacity: 0.5 }}>
-              {' ▍'}
-            </Box>
-          )}
-        </Typography>
+        {isUser ? (
+          <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+            {content}
+          </Typography>
+        ) : (
+          <MarkdownContent source={content} />
+        )}
+        {message.streaming && (
+          <Box component="span" aria-hidden sx={{ opacity: 0.5 }}>
+            {' ▍'}
+          </Box>
+        )}
         {evidence && (
           <Accordion sx={{ mt: 1, minWidth: 0 }}>
             <AccordionSummary expandIcon={<ExpandMoreIcon />}>
