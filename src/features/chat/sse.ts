@@ -1,4 +1,9 @@
-import { chunkEventSchema, doneEventSchema, errorEventSchema } from './contracts';
+import {
+  chunkEventSchema,
+  contextEventSchema,
+  doneEventSchema,
+  errorEventSchema,
+} from './contracts';
 import type { StreamEvent } from './types';
 
 /**
@@ -56,6 +61,10 @@ function parseFrame(frame: string): StreamEvent | null {
 }
 
 function toEvent(event: string, json: unknown): StreamEvent | null {
+  if (event === 'context') {
+    const r = contextEventSchema.safeParse(json);
+    return r.success ? { kind: 'context', content: r.data.content } : null;
+  }
   if (event === 'chunk') {
     const r = chunkEventSchema.safeParse(json);
     return r.success ? { kind: 'chunk', text: r.data.text } : null;

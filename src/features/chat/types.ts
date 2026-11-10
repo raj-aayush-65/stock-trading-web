@@ -13,6 +13,7 @@ export type ConversationDetail = z.infer<typeof conversationDetailSchema>;
 
 /** The three terminal/chunk outcomes a streamed send can surface to the UI. */
 export type StreamEvent =
+  | { kind: 'context'; content: string }
   | { kind: 'chunk'; text: string }
   | { kind: 'done'; conversationId: string; provider: string | null }
   | { kind: 'error'; code: string; message: string };

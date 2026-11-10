@@ -62,6 +62,28 @@ describe('useChat', () => {
     expect(sendMessage).not.toHaveBeenCalled();
   });
 
+  it('requests evidence explicitly and replaces only the current user message', async () => {
+    sendMessage.mockReturnValue(
+      stream([
+        { kind: 'context', content: 'Explain with evidence' },
+        { kind: 'chunk', text: 'Answer' },
+        { kind: 'done', conversationId: 'c1', provider: 'groq' },
+      ]),
+    );
+    const { result } = renderHook(() => useChat());
+    await act(async () => {
+      await result.current.send('Explain', true);
+    });
+    expect(sendMessage).toHaveBeenCalledWith(
+      { conversationId: null, content: 'Explain', attachLatestScan: true },
+      expect.anything(),
+    );
+    expect(result.current.messages.map((m) => m.content)).toEqual([
+      'Explain with evidence',
+      'Answer',
+    ]);
+  });
+
   it('surfaces a provider error and drops the empty assistant placeholder', async () => {
     sendMessage.mockReturnValue(
       stream([{ kind: 'error', code: 'no_ai_provider', message: 'nope' }]),

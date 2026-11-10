@@ -6,14 +6,17 @@ import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import Alert from '@mui/material/Alert';
+import Checkbox from '@mui/material/Checkbox';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { Badge, Button, EmptyState, MultilineInput, Skeleton } from '@/ui';
+import { Badge, Button, EmptyState, Input, MultilineInput, Skeleton } from '@/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { MessageBubble } from './MessageBubble';
 import { ConversationHistory } from './ConversationHistory';
 import { useChat } from './useChat';
+import { quoteSymbolSchema } from './contracts';
 
-/** Saved research conversations; market tools are a separate upcoming slice. */
+/** Saved research conversations with explicit, read-only scanner attachments. */
 export function ChatScreen() {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -22,6 +25,13 @@ export function ChatScreen() {
   const selected = params.get('conversation');
   const { messages, sending, loading, error, send, reset, loadConversation } = useChat();
   const [draft, setDraft] = useState('');
+  const [attachScan, setAttachScan] = useState(false);
+  const [quoteSymbol, setQuoteSymbol] = useState('');
+  const [includeFilings, setIncludeFilings] = useState(false);
+  const [includeIndicators, setIncludeIndicators] = useState(false);
+  const normalizedSymbol = quoteSymbol.trim().toUpperCase();
+  const invalidSymbol =
+    Boolean(normalizedSymbol) && !quoteSymbolSchema.safeParse(normalizedSymbol).success;
   const listEndRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
 
@@ -39,16 +49,27 @@ export function ChatScreen() {
 
   const select = (id: string | null) => {
     setDraft('');
+    setAttachScan(false);
+    setQuoteSymbol('');
+    setIncludeIndicators(false);
+    setIncludeFilings(false);
     setParams(id ? { conversation: id } : {});
     if (!id) reset();
   };
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (sending || loading || error?.code === 'history_error' || !draft.trim()) return;
+    if (sending || loading || error?.code === 'history_error' || !draft.trim() || invalidSymbol)
+      return;
     const content = draft;
     setDraft('');
-    void send(content).then((id) => {
+    void send(
+      content,
+      attachScan,
+      normalizedSymbol || undefined,
+      includeIndicators,
+      includeFilings,
+    ).then((id) => {
       void client.invalidateQueries({ queryKey: ['chat', 'conversations', user?.id] });
       if (id && id !== selected) setParams({ conversation: id }, { replace: true });
     });
@@ -112,6 +133,58 @@ export function ChatScreen() {
               {error.code === 'no_ai_provider' ? t('chat.noProvider') : error.message}
             </Alert>
           )}
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={attachScan}
+                onChange={(event) => setAttachScan(event.target.checked)}
+                disabled={sending || loading || Boolean(normalizedSymbol)}
+              />
+            }
+            label={t('chat.attachScan')}
+          />
+          <Typography variant="caption" color="text.secondary">
+            {t('chat.attachScanHint')}
+          </Typography>
+          <Input
+            label={t('chat.quoteSymbol')}
+            value={quoteSymbol}
+            onChange={(event) => setQuoteSymbol(event.target.value)}
+            disabled={sending || loading || attachScan}
+            error={invalidSymbol ? t('chat.invalidSymbol') : undefined}
+            maxLength={20}
+            placeholder="SNDK"
+          />
+          <Typography variant="caption" color="text.secondary">
+            {t('chat.quoteHint')}
+          </Typography>
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={includeIndicators}
+                onChange={(event) => setIncludeIndicators(event.target.checked)}
+                disabled={sending || loading || attachScan || !normalizedSymbol || invalidSymbol}
+              />
+            }
+            label={t('chat.includeIndicators')}
+          />
+          <Typography variant="caption" color="text.secondary">
+            {t('chat.indicatorHint')}
+          </Typography>
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={includeFilings}
+                onChange={(event) => setIncludeFilings(event.target.checked)}
+                disabled={sending || loading || attachScan || !normalizedSymbol || invalidSymbol}
+              />
+            }
+            label={t('chat.includeFilings')}
+          />
+          <Typography variant="caption" color="text.secondary">
+            {t('chat.filingsHint')}
+          </Typography>
+          {sending && normalizedSymbol && <Skeleton height={48} />}
           <Box
             component="form"
             onSubmit={onSubmit}
@@ -133,7 +206,9 @@ export function ChatScreen() {
             <Button
               type="submit"
               loading={sending}
-              disabled={loading || !draft.trim() || error?.code === 'history_error'}
+              disabled={
+                loading || !draft.trim() || invalidSymbol || error?.code === 'history_error'
+              }
             >
               {t('chat.send')}
             </Button>

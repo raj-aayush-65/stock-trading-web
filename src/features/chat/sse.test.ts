@@ -2,6 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { SseParser } from './sse';
 
 describe('SseParser', () => {
+  it('validates attached context frames', () => {
+    const parser = new SseParser();
+    expect(parser.push('event: context\ndata: {"content":"snapshot"}\n\n')).toEqual([
+      { kind: 'context', content: 'snapshot' },
+    ]);
+    expect(parser.push('event: context\ndata: {"content":42}\n\n')).toEqual([]);
+  });
   it('parses complete chunk frames', () => {
     const parser = new SseParser();
     const events = parser.push(

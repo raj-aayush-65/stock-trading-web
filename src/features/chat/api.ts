@@ -31,7 +31,14 @@ export const chatApi = {
    * does one refresh-and-retry — the same contract as apiClient.
    */
   sendMessage(
-    input: { conversationId?: string | null; content: string },
+    input: {
+      conversationId?: string | null;
+      content: string;
+      attachLatestScan?: boolean;
+      quoteSymbol?: string;
+      includeDailyIndicators?: boolean;
+      includeFilings?: boolean;
+    },
     options: { signal?: AbortSignal } = {},
   ): AsyncIterable<StreamEvent> {
     return streamMessage(input, options);
@@ -39,7 +46,14 @@ export const chatApi = {
 };
 
 async function* streamMessage(
-  input: { conversationId?: string | null; content: string },
+  input: {
+    conversationId?: string | null;
+    content: string;
+    attachLatestScan?: boolean;
+    quoteSymbol?: string;
+    includeDailyIndicators?: boolean;
+    includeFilings?: boolean;
+  },
   options: { signal?: AbortSignal },
   retry = false,
 ): AsyncGenerator<StreamEvent> {
@@ -50,7 +64,7 @@ async function* streamMessage(
       accept: 'text/event-stream',
       ...(tokenStore.access ? { authorization: `Bearer ${tokenStore.access}` } : {}),
     },
-    body: JSON.stringify({ conversationId: input.conversationId ?? null, content: input.content }),
+    body: JSON.stringify({ ...input, conversationId: input.conversationId ?? null }),
     signal: options.signal,
   });
 

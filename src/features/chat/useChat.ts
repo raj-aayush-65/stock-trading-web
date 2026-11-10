@@ -89,13 +89,20 @@ export function useChat() {
   }, []);
 
   const send = useCallback(
-    async (content: string) => {
+    async (
+      content: string,
+      attachLatestScan = false,
+      quoteSymbol?: string,
+      includeDailyIndicators = false,
+      includeFilings = false,
+    ) => {
       const trimmed = content.trim();
       if (!trimmed || busy.current) return;
       busy.current = true;
       const request = ++generation.current;
 
       const assistantId = nextId();
+      const userId = nextId();
       const controller = new AbortController();
       abortRef.current = controller;
 
@@ -105,7 +112,7 @@ export function useChat() {
         error: null,
         messages: [
           ...prev.messages,
-          { id: nextId(), role: 'user', content: trimmed },
+          { id: userId, role: 'user', content: trimmed },
           { id: assistantId, role: 'assistant', content: '', streaming: true },
         ],
       }));
@@ -114,11 +121,25 @@ export function useChat() {
       let completedId: string | undefined;
       try {
         for await (const event of chatApi.sendMessage(
-          { conversationId: state.conversationId, content: trimmed },
+          {
+            conversationId: state.conversationId,
+            content: trimmed,
+            ...(attachLatestScan ? { attachLatestScan: true } : {}),
+            ...(quoteSymbol ? { quoteSymbol } : {}),
+            ...(quoteSymbol && includeDailyIndicators ? { includeDailyIndicators: true } : {}),
+            ...(quoteSymbol && includeFilings ? { includeFilings: true } : {}),
+          },
           { signal: controller.signal },
         )) {
           if (request !== generation.current) return;
-          if (event.kind === 'chunk') {
+          if (event.kind === 'context') {
+            setState((prev) => ({
+              ...prev,
+              messages: prev.messages.map((m) =>
+                m.id === userId ? { ...m, content: event.content } : m,
+              ),
+            }));
+          } else if (event.kind === 'chunk') {
             setState((prev) => ({
               ...prev,
               messages: prev.messages.map((m) =>
