@@ -3,6 +3,7 @@
  * grows unbounded. Add a feature file here and register it below.
  */
 import { auth } from './auth';
+import { alignment } from './alignment';
 import { chat } from './chat';
 import { common } from './common';
 import { connection } from './connection';
@@ -11,6 +12,7 @@ import { market } from './market';
 import { filings, scanner } from './scanner';
 
 export const en = {
+  alignment,
   common,
   connection,
   auth,

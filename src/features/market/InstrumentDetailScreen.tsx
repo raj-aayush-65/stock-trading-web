@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { IndicatorPanel } from '@/features/analysis/IndicatorPanel';
+import { AlignmentPanel } from '@/features/analysis/AlignmentPanel';
 import { ScreeningPanel } from '@/features/analysis/ScreeningPanel';
 import { FilingsPanel } from '@/features/news/FilingsPanel';
 import { QuotePrice } from './QuotePrice';
@@ -112,6 +113,7 @@ export function InstrumentDetailScreen() {
         </Stack>
       </Card>
       <IndicatorPanel symbol={symbol} timeframe={timeframe} />
+      <AlignmentPanel key={`alignment-${symbol}`} symbol={symbol} />
       <ScreeningPanel key={symbol} symbol={symbol} />
       <FilingsPanel key={`filings-${symbol}`} symbol={symbol} />
     </div>

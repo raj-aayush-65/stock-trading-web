@@ -20,6 +20,9 @@ const config: ViteConfigWithTest = {
     port: 5173,
   },
   test: {
+    // Bound worker contention so the final coverage run avoids spurious timeouts.
+    maxWorkers: 2,
+    minWorkers: 1,
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
