@@ -69,10 +69,18 @@ export function ScannerScreen() {
           </Typography>
           {universe.isLoading ? (
             <Skeleton height={40} />
+          ) : universe.isError ? (
+            <Alert
+              severity="error"
+              action={<Button onClick={() => void universe.refetch()}>{t('scanner.retry')}</Button>}
+            >
+              {t('scanner.universeError')}
+            </Alert>
           ) : universe.data?.configured ? (
             <Typography variant="body2" color="text.secondary">
               {t('scanner.universeConfigured', {
                 version: universe.data.version,
+                date: universe.data.asOf,
                 stocks: universe.data.stockCount,
                 etfs: universe.data.etfCount,
                 source: universe.data.source,
@@ -86,13 +94,21 @@ export function ScannerScreen() {
           <Button
             onClick={() => start.mutate()}
             loading={start.isPending || running}
-            disabled={!universe.data?.configured}
+            disabled={!universe.data?.configured || latest.isLoading || latest.isError}
           >
             {running ? t('scanner.running') : t('scanner.startScan')}
           </Button>
         </Stack>
       </Card>
 
+      {latest.isError && (
+        <Alert
+          severity="error"
+          action={<Button onClick={() => void latest.refetch()}>{t('scanner.retry')}</Button>}
+        >
+          {t('scanner.latestError')}
+        </Alert>
+      )}
       {/* Progress / results */}
       {running && job && (
         <Card>

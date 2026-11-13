@@ -172,3 +172,23 @@ it('reports partial coverage counts and failed scans', async () => {
   expect(await screen.findByText('Benchmark SPY data unavailable: down')).toBeInTheDocument();
   expect(screen.getByText(/2 evaluated · 1 excluded · 1 unavailable/)).toBeInTheDocument();
 });
+
+it('shows the dated universe and recovers from a universe request failure', async () => {
+  vi.mocked(scannerApi.universe).mockRejectedValueOnce(new Error('offline'));
+  renderWithApp(<ScannerScreen />);
+  expect(
+    await screen.findByText('Could not load the scan universe. Please retry.'),
+  ).toBeInTheDocument();
+  expect(screen.queryByText(/No scan universe is configured/)).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByText(/As of 2026-11-09/)).toBeInTheDocument();
+});
+
+it('blocks starting another scan when latest status cannot be loaded', async () => {
+  vi.mocked(scannerApi.latest).mockRejectedValueOnce(new Error('offline'));
+  renderWithApp(<ScannerScreen />);
+  expect(await screen.findByText(/Could not load the latest scan/)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Run scan' })).toBeDisabled();
+  await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Run scan' })).toBeEnabled());
+});

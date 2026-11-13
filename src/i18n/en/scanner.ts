@@ -7,10 +7,13 @@ export const scanner = {
   badge: 'Research only',
   genericError: 'Something went wrong. Please try again.',
   universeTitle: 'Scan universe',
+  retry: 'Retry',
+  universeError: 'Could not load the scan universe. Please retry.',
+  latestError: 'Could not load the latest scan. Retry before starting another scan.',
   universeConfigured:
-    'Version {{version}} · {{stocks}} stocks · {{etfs}} ETFs · Source: {{source}}',
+    'As of {{date}} · Version {{version}} · {{stocks}} stocks · {{etfs}} ETFs · Source: {{source}}',
   universeNotConfigured:
-    'No scan universe is configured. Provide a dated universe file on the server (SCANNER_UNIVERSE_PATH). No list is bundled because membership must come from a source you can date and verify.',
+    'No scan universe is configured. The server needs its dated universe snapshot restored before scanning can start.',
   startScan: 'Run scan',
   running: 'Scan running',
   started: 'Scan started. Progress updates automatically.',
