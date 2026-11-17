@@ -239,9 +239,13 @@ it('shows refreshing badge and disables refresh button while isRefreshing is tru
     catalogue({ status: 'unavailable', isRefreshing: true, items: [], total: 0 }),
   );
   renderWithApp(<CatalogueBrowser />);
+  // Badge and button both show "Refreshing…"
   expect(await screen.findAllByText('Refreshing\u2026')).not.toHaveLength(0);
-  const btn = screen.getByRole('button', { name: /refresh catalogue/i });
-  expect(btn).toBeDisabled();
+  // The refresh button is disabled (may be matched by loading state or disabled attr)
+  const btns = screen.getAllByRole('button');
+  const refreshBtn = btns.find((b) => /refresh/i.test(b.textContent ?? ''));
+  expect(refreshBtn).toBeDefined();
+  expect(refreshBtn).toBeDisabled();
 });
 
 it('shows loading info alert while unavailable and refreshing', async () => {
