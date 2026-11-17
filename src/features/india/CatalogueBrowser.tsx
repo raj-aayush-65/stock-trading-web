@@ -1,0 +1,241 @@
+import { useState } from 'react';
+import Alert from '@mui/material/Alert';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { Badge, Button, Card, Input } from '@/ui';
+import { indiaApi } from './api';
+import {
+  CatalogueEmpty,
+  CatalogueSkeleton,
+  ContractTable,
+  DividerLine,
+  MetaLine,
+  ProviderStatusCard,
+  ToggleRow,
+} from './CatalogueParts';
+import { formatIndiaTimestamp, pageCount } from './format';
+
+type Exchange = 'ALL' | 'NSE' | 'BSE';
+type Kind = 'ALL' | 'future' | 'call' | 'put';
+
+export function CatalogueBrowser() {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const [query, setQuery] = useState('');
+  const [exchange, setExchange] = useState<Exchange>('ALL');
+  const [kind, setKind] = useState<Kind>('ALL');
+  const [includeExpired, setIncludeExpired] = useState(false);
+  const [page, setPage] = useState(1);
+
+  const providerQuery = useQuery({
+    queryKey: ['india-provider'],
+    queryFn: indiaApi.provider,
+  });
+  const configured = providerQuery.data?.configured === true;
+  const catalogueQuery = useQuery({
+    queryKey: ['india-catalogue', query, exchange, kind, includeExpired, page],
+    queryFn: () =>
+      indiaApi.catalogue({
+        query: query.trim() || undefined,
+        exchange: exchange === 'ALL' ? undefined : exchange,
+        kind: kind === 'ALL' ? undefined : kind,
+        includeExpired,
+        page,
+      }),
+    enabled: configured,
+  });
+  const refresh = useMutation({
+    mutationFn: indiaApi.refresh,
+    onSuccess: (data) => {
+      queryClient.setQueryData(
+        ['india-catalogue', query, exchange, kind, includeExpired, page],
+        data,
+      );
+      void queryClient.invalidateQueries({ queryKey: ['india-catalogue'] });
+      void queryClient.invalidateQueries({ queryKey: ['india', 'sessions'] });
+    },
+  });
+
+  const catalogue = catalogueQuery.data;
+  const loading = providerQuery.isLoading || (configured && catalogueQuery.isLoading);
+  const error = providerQuery.error ?? catalogueQuery.error;
+  const pages = catalogue ? pageCount(catalogue.total, catalogue.pageSize) : 1;
+
+  return (
+    <Stack spacing={2.5}>
+      {providerQuery.data && <ProviderStatusCard provider={providerQuery.data} />}
+
+      <Card aria-labelledby="india-catalogue-title">
+        <Stack spacing={2}>
+          <Stack
+            direction="row"
+            spacing={1}
+            useFlexGap
+            sx={{ flexWrap: 'wrap', alignItems: 'center' }}
+          >
+            <Typography component="h2" id="india-catalogue-title" variant="h6">
+              {t('india.title')}
+            </Typography>
+            {catalogue?.status === 'stale' && <Badge>{t('india.stale')}</Badge>}
+            {catalogue?.status === 'partial' && <Badge>{t('india.partial')}</Badge>}
+            {catalogue?.status === 'complete' && <Badge>{t('india.complete')}</Badge>}
+            {catalogue && (
+              <Badge>{t(catalogue.nonDurable ? 'india.nonDurable' : 'india.durable')}</Badge>
+            )}
+          </Stack>
+          <Typography color="text.secondary" variant="body2">
+            {t('india.intro')}
+          </Typography>
+
+          <Input
+            label={t('india.search')}
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setPage(1);
+            }}
+          />
+          <ToggleRow
+            exchange={exchange}
+            kind={kind}
+            includeExpired={includeExpired}
+            onExchange={(value) => {
+              setExchange(value);
+              setPage(1);
+            }}
+            onKind={(value) => {
+              setKind(value);
+              setPage(1);
+            }}
+            onExpired={() => {
+              setIncludeExpired((value) => !value);
+              setPage(1);
+            }}
+          />
+          <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+            <Button
+              variant="secondary"
+              loading={refresh.isPending}
+              disabled={!configured}
+              onClick={() => refresh.mutate()}
+            >
+              {refresh.isPending ? t('india.refreshing') : t('india.refresh')}
+            </Button>
+            {catalogue && (
+              <Typography color="text.secondary" variant="caption" sx={{ alignSelf: 'center' }}>
+                {t('india.total', { count: catalogue.total })}
+              </Typography>
+            )}
+          </Stack>
+
+          {loading && <CatalogueSkeleton />}
+
+          {!loading && error && (
+            <Alert
+              severity="error"
+              action={
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    void providerQuery.refetch();
+                    void catalogueQuery.refetch();
+                  }}
+                >
+                  {t('common.retry')}
+                </Button>
+              }
+            >
+              {t('india.errorTitle')}
+            </Alert>
+          )}
+
+          {!loading && !error && providerQuery.data && !configured && (
+            <CatalogueEmpty configured={false} />
+          )}
+
+          {!loading && !error && configured && catalogue?.status === 'unavailable' && (
+            <Alert severity="warning">
+              <Typography component="h3" variant="subtitle1">
+                {t('india.unavailableTitle')}
+              </Typography>
+              <Typography variant="body2">{catalogue.unavailableReason}</Typography>
+            </Alert>
+          )}
+
+          {!loading && !error && configured && catalogue && catalogue.status !== 'unavailable' && (
+            <>
+              <Stack direction="row" spacing={2} useFlexGap sx={{ flexWrap: 'wrap' }}>
+                <MetaLine label={t('india.source')} value={catalogue.sourceUrl} />
+                <MetaLine
+                  label={t('india.retrieved')}
+                  value={formatIndiaTimestamp(catalogue.retrievedAt)}
+                />
+                <MetaLine label={t('india.version')} value={catalogue.version} />
+              </Stack>
+              {catalogue.staleReason && <Alert severity="warning">{catalogue.staleReason}</Alert>}
+              {catalogue.missingSegments.length > 0 && (
+                <Alert severity="warning">
+                  Missing coverage: {catalogue.missingSegments.join(', ')}.
+                </Alert>
+              )}
+              {catalogue.items.length === 0 ? (
+                <CatalogueEmpty configured />
+              ) : (
+                <ContractTable items={catalogue.items} />
+              )}
+              {catalogue.total > 0 && (
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  useFlexGap
+                  sx={{ alignItems: 'center', flexWrap: 'wrap' }}
+                >
+                  <Button
+                    variant="secondary"
+                    disabled={page <= 1}
+                    onClick={() => setPage((value) => Math.max(1, value - 1))}
+                  >
+                    {t('india.previous')}
+                  </Button>
+                  <Typography variant="body2">{t('india.page', { page, pages })}</Typography>
+                  <Button
+                    variant="secondary"
+                    disabled={page >= pages}
+                    onClick={() => setPage((value) => Math.min(pages, value + 1))}
+                  >
+                    {t('india.next')}
+                  </Button>
+                </Stack>
+              )}
+              {catalogue.warnings.length > 0 && (
+                <>
+                  <DividerLine />
+                  <Typography component="h3" variant="subtitle2">
+                    {t('india.warnings')}
+                  </Typography>
+                  <ul>
+                    {catalogue.warnings.map((warning) => (
+                      <li key={warning}>
+                        <Typography color="text.secondary" variant="body2">
+                          {warning}
+                        </Typography>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {catalogue.quarantined.length > 0 && (
+                <Alert severity="warning">
+                  {t('india.quarantined')}: {catalogue.quarantined.length} visible sample row(s).
+                  Malformed or conflicting rows are never merged into a contract.
+                </Alert>
+              )}
+            </>
+          )}
+        </Stack>
+      </Card>
+    </Stack>
+  );
+}

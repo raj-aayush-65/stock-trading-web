@@ -10,6 +10,7 @@ import { MarketSearchScreen } from '@/features/market/MarketSearchScreen';
 import { InstrumentDetailScreen } from '@/features/market/InstrumentDetailScreen';
 import { WatchlistsScreen } from '@/features/market/WatchlistsScreen';
 import { ScannerScreen } from '@/features/scanner/ScannerScreen';
+import { IndiaFoCatalogueScreen } from '@/features/india/IndiaFoCatalogueScreen';
 import { AppLayout } from '@/app/AppLayout';
 import { ToastViewport, useTheme } from '@/ui';
 
@@ -38,6 +39,7 @@ export function App() {
               <Route path="/market/:symbol" element={<InstrumentDetailScreen />} />
               <Route path="/watchlists" element={<WatchlistsScreen />} />
               <Route path="/scanner" element={<ScannerScreen />} />
+              <Route path="/india/fo" element={<IndiaFoCatalogueScreen />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

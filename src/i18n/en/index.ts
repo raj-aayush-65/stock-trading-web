@@ -9,6 +9,7 @@ import { common } from './common';
 import { connection } from './connection';
 import { dashboard } from './dashboard';
 import { market } from './market';
+import { india } from './india';
 import { filings, scanner } from './scanner';
 
 export const en = {
@@ -19,6 +20,7 @@ export const en = {
   dashboard,
   chat,
   market,
+  india,
   scanner,
   filings,
 } as const;

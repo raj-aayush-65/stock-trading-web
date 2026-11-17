@@ -10,3 +10,4 @@ export { default as TrendIcon } from '@mui/icons-material/TrendingUpRounded';
 export { default as WatchlistIcon } from '@mui/icons-material/BookmarkBorderRounded';
 export { default as LightModeIcon } from '@mui/icons-material/LightModeOutlined';
 export { default as DarkModeIcon } from '@mui/icons-material/DarkModeOutlined';
+export { default as DerivativesIcon } from '@mui/icons-material/CandlestickChartRounded';
