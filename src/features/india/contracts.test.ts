@@ -34,6 +34,7 @@ const catalogue = {
   sourceUrl: 'https://api.indstocks.com/market/instruments?source=fno',
   refreshAfter: '2026-11-17T06:05:00Z',
   nonDurable: true,
+  isRefreshing: false,
   accountEntitlement: 'unverified',
   countsByExchange: { NSE: 1, BSE: 1 },
   countsByKind: { future: 1, call: 1 },

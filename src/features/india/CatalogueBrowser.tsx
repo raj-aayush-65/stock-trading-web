@@ -21,6 +21,9 @@ import { formatIndiaTimestamp, pageCount } from './format';
 type Exchange = 'ALL' | 'NSE' | 'BSE';
 type Kind = 'ALL' | 'future' | 'call' | 'put';
 
+// Poll every 3 s while a background refresh is running, then stop.
+const POLL_INTERVAL_MS = 3_000;
+
 export function CatalogueBrowser() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -35,6 +38,7 @@ export function CatalogueBrowser() {
     queryFn: indiaApi.provider,
   });
   const configured = providerQuery.data?.configured === true;
+
   const catalogueQuery = useQuery({
     queryKey: ['india-catalogue', query, exchange, kind, includeExpired, page],
     queryFn: () =>
@@ -46,10 +50,15 @@ export function CatalogueBrowser() {
         page,
       }),
     enabled: providerQuery.isSuccess,
+    // Keep polling while the backend has a background task running.
+    refetchInterval: (q) => (q.state.data?.isRefreshing === true ? POLL_INTERVAL_MS : false),
   });
+
   const refresh = useMutation({
     mutationFn: indiaApi.refresh,
     onSuccess: (data) => {
+      // Seed the query cache with the immediate POST response (isRefreshing=true),
+      // then polling takes over until the background task finishes.
       queryClient.setQueryData(
         ['india-catalogue', query, exchange, kind, includeExpired, page],
         data,
@@ -60,6 +69,7 @@ export function CatalogueBrowser() {
   });
 
   const catalogue = catalogueQuery.data;
+  const backgroundRunning = catalogue?.isRefreshing === true || refresh.isPending;
   const rejectedMaster = Boolean(
     catalogue &&
     catalogue.quarantined.length > 0 &&
@@ -84,9 +94,16 @@ export function CatalogueBrowser() {
             <Typography component="h2" id="india-catalogue-title" variant="h6">
               {t('india.title')}
             </Typography>
-            {catalogue?.status === 'stale' && <Badge>{t('india.stale')}</Badge>}
-            {catalogue?.status === 'partial' && <Badge>{t('india.partial')}</Badge>}
-            {catalogue?.status === 'complete' && <Badge>{t('india.complete')}</Badge>}
+            {backgroundRunning && <Badge>{t('india.refreshing')}</Badge>}
+            {!backgroundRunning && catalogue?.status === 'stale' && (
+              <Badge>{t('india.stale')}</Badge>
+            )}
+            {!backgroundRunning && catalogue?.status === 'partial' && (
+              <Badge>{t('india.partial')}</Badge>
+            )}
+            {!backgroundRunning && catalogue?.status === 'complete' && (
+              <Badge>{t('india.complete')}</Badge>
+            )}
             {catalogue && (
               <Badge>{t(catalogue.nonDurable ? 'india.nonDurable' : 'india.durable')}</Badge>
             )}
@@ -123,15 +140,20 @@ export function CatalogueBrowser() {
           <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
             <Button
               variant="secondary"
-              loading={refresh.isPending}
-              disabled={!configured}
+              loading={backgroundRunning}
+              disabled={!configured || backgroundRunning}
               onClick={() => refresh.mutate()}
             >
-              {refresh.isPending ? t('india.refreshing') : t('india.refresh')}
+              {backgroundRunning ? t('india.refreshing') : t('india.refresh')}
             </Button>
-            {catalogue && (
+            {catalogue && !backgroundRunning && (
               <Typography color="text.secondary" variant="caption" sx={{ alignSelf: 'center' }}>
                 {t('india.total', { count: catalogue.total })}
+              </Typography>
+            )}
+            {backgroundRunning && (
+              <Typography color="text.secondary" variant="caption" sx={{ alignSelf: 'center' }}>
+                {t('india.refreshingHint')}
               </Typography>
             )}
           </Stack>
@@ -164,11 +186,13 @@ export function CatalogueBrowser() {
             catalogue?.status === 'unavailable' && <CatalogueEmpty configured={false} />}
 
           {!loading && !error && configured && catalogue?.status === 'unavailable' && (
-            <Alert severity="warning">
+            <Alert severity={backgroundRunning ? 'info' : 'warning'}>
               <Typography component="h3" variant="subtitle1">
-                {t('india.unavailableTitle')}
+                {backgroundRunning ? t('india.loadingTitle') : t('india.unavailableTitle')}
               </Typography>
-              <Typography variant="body2">{catalogue.unavailableReason}</Typography>
+              {!backgroundRunning && (
+                <Typography variant="body2">{catalogue.unavailableReason}</Typography>
+              )}
             </Alert>
           )}
 

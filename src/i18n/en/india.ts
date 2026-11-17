@@ -18,6 +18,8 @@ export const india = {
   version: 'Snapshot version',
   refresh: 'Refresh catalogue',
   refreshing: 'Refreshing…',
+  refreshingHint: 'Loading contract master in the background — this may take a minute.',
+  loadingTitle: 'Loading contract catalogue',
   search: 'Search symbol or underlying',
   exchange: 'Exchange',
   kind: 'Contract type',

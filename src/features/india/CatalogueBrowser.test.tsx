@@ -44,6 +44,7 @@ const catalogueBody = {
   sourceUrl: 'https://api.indstocks.com/market/instruments?source=fno',
   refreshAfter: '2026-11-17T06:05:00Z',
   nonDurable: true,
+  isRefreshing: false,
   accountEntitlement: 'unverified',
   countsByExchange: { NSE: 1, BSE: 0 },
   countsByKind: { future: 0, call: 1, put: 0 },
@@ -231,4 +232,46 @@ it('distinguishes a wholly rejected legacy master from an empty search and shows
   expect(await screen.findByText(/all contracts were rejected/)).toBeInTheDocument();
   expect(screen.queryByText('No contracts match')).not.toBeInTheDocument();
   expect(screen.getByText(/EXPIRY_DATE value: 'bad-date'/)).toBeInTheDocument();
+});
+
+it('shows refreshing badge and disables refresh button while isRefreshing is true', async () => {
+  vi.mocked(indiaApi.catalogue).mockResolvedValue(
+    catalogue({ status: 'unavailable', isRefreshing: true, items: [], total: 0 }),
+  );
+  renderWithApp(<CatalogueBrowser />);
+  expect(await screen.findAllByText('Refreshing\u2026')).not.toHaveLength(0);
+  const btn = screen.getByRole('button', { name: /refresh catalogue/i });
+  expect(btn).toBeDisabled();
+});
+
+it('shows loading info alert while unavailable and refreshing', async () => {
+  vi.mocked(indiaApi.catalogue).mockResolvedValue(
+    catalogue({ status: 'unavailable', isRefreshing: true, items: [], total: 0 }),
+  );
+  renderWithApp(<CatalogueBrowser />);
+  expect(await screen.findByText('Loading contract catalogue')).toBeInTheDocument();
+});
+
+it('transitions from refreshing to complete when isRefreshing goes false', async () => {
+  vi.mocked(indiaApi.catalogue)
+    .mockResolvedValueOnce(
+      catalogue({ status: 'unavailable', isRefreshing: true, items: [], total: 0 }),
+    )
+    .mockResolvedValue(catalogue());
+  renderWithApp(<CatalogueBrowser />);
+  expect(await screen.findAllByText('Refreshing\u2026')).not.toHaveLength(0);
+  await waitFor(() => expect(indiaApi.catalogue).toHaveBeenCalledTimes(2), { timeout: 10_000 });
+  expect(await screen.findByText('NIFTY26NOV25000CE')).toBeInTheDocument();
+});
+
+it('refresh button triggers POST then polls while isRefreshing', async () => {
+  vi.mocked(indiaApi.refresh).mockResolvedValue(
+    catalogue({ status: 'unavailable', isRefreshing: true, items: [], total: 0 }),
+  );
+  vi.mocked(indiaApi.catalogue).mockResolvedValue(catalogue());
+  renderWithApp(<CatalogueBrowser />);
+  await screen.findByText('NIFTY26NOV25000CE');
+  await userEvent.click(screen.getByRole('button', { name: 'Refresh catalogue' }));
+  expect(await screen.findByText('NIFTY26NOV25000CE')).toBeInTheDocument();
+  expect(indiaApi.refresh).toHaveBeenCalledTimes(1);
 });

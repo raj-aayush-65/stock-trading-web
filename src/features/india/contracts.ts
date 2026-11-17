@@ -77,6 +77,7 @@ export const indiaCatalogueSchema = z.object({
   sourceUrl: z.string(),
   refreshAfter: z.string().datetime({ offset: true }).nullable().optional(),
   nonDurable: z.boolean(),
+  isRefreshing: z.boolean(),
   accountEntitlement: z.literal('unverified'),
   countsByExchange: z.record(z.number()),
   countsByKind: z.record(z.number()),
