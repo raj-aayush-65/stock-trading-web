@@ -105,14 +105,29 @@ it('shows loading skeletons before the contract table', async () => {
   expect(await screen.findByText('NIFTY26NOV25000CE')).toBeInTheDocument();
 });
 
-it('does not fetch a catalogue when the provider token is unconfigured', async () => {
+it('shows configuration guidance when neither token nor saved catalogue is available', async () => {
   vi.mocked(indiaApi.provider).mockResolvedValue(
     provider({ configured: false, status: 'not_configured' }),
+  );
+  vi.mocked(indiaApi.catalogue).mockResolvedValue(
+    catalogue({ status: 'unavailable', items: [], total: 0 }),
   );
   renderWithApp(<CatalogueBrowser />);
   expect(await screen.findByText('Connect the read-only provider')).toBeInTheDocument();
   expect(screen.getByText('Token not configured')).toBeInTheDocument();
-  expect(indiaApi.catalogue).not.toHaveBeenCalled();
+  expect(indiaApi.catalogue).toHaveBeenCalled();
+});
+
+it('reads a saved snapshot even when a provider token is no longer configured', async () => {
+  vi.mocked(indiaApi.provider).mockResolvedValue(
+    provider({ configured: false, status: 'not_configured' }),
+  );
+  vi.mocked(indiaApi.catalogue).mockResolvedValue(
+    catalogue({ nonDurable: false, status: 'stale' }),
+  );
+  renderWithApp(<CatalogueBrowser />);
+  expect(await screen.findByRole('table')).toBeInTheDocument();
+  expect(screen.getByText('Saved reference snapshot; not a paper account')).toBeInTheDocument();
 });
 
 it('renders sourced contracts with lot, tick, lifecycle and unverified tradability', async () => {
@@ -193,4 +208,27 @@ it('paginates without forcing a daily pick', async () => {
   await waitFor(() =>
     expect(indiaApi.catalogue).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 })),
   );
+});
+
+it('distinguishes a wholly rejected legacy master from an empty search and shows raw expiry diagnostics', async () => {
+  vi.mocked(indiaApi.catalogue).mockResolvedValue(
+    catalogue({
+      status: 'partial',
+      items: [],
+      total: 0,
+      countsByExchange: {},
+      quarantined: [
+        {
+          rowNumber: 2,
+          tradingSymbol: 'TEST',
+          reason: 'invalid_expiry_date',
+          detail: "EXPIRY_DATE value: 'bad-date'.",
+        },
+      ],
+    }),
+  );
+  renderWithApp(<CatalogueBrowser />);
+  expect(await screen.findByText(/all contracts were rejected/)).toBeInTheDocument();
+  expect(screen.queryByText('No contracts match')).not.toBeInTheDocument();
+  expect(screen.getByText(/EXPIRY_DATE value: 'bad-date'/)).toBeInTheDocument();
 });

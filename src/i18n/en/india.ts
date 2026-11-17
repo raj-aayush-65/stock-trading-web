@@ -47,6 +47,14 @@ export const india = {
   complete: 'Complete snapshot',
   warnings: 'Data notes',
   quarantined: 'Rejected rows',
+  rejectionSample: 'sample rows',
+  rejectionExplanation:
+    'These provider rows could not be validated. Showing up to five examples; no contract was invented.',
+  rejectionRow: 'CSV row {{row}}',
+  masterRejected:
+    'The downloaded catalogue could not be read: all contracts were rejected. This is a data problem, not an empty search. See the examples below.',
+  sessionsNotDeployed:
+    'This API deployment does not have the sessions endpoint yet. Exchange hours cannot be verified until the backend update is running.',
   page: 'Page {{page}} of {{pages}}',
   previous: 'Previous',
   next: 'Next',

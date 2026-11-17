@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Badge, Button, Card, Input } from '@/ui';
 import { indiaApi } from './api';
+import { CatalogueDiagnostics } from './CatalogueDiagnostics';
 import {
   CatalogueEmpty,
   CatalogueSkeleton,
@@ -44,7 +45,7 @@ export function CatalogueBrowser() {
         includeExpired,
         page,
       }),
-    enabled: configured,
+    enabled: providerQuery.isSuccess,
   });
   const refresh = useMutation({
     mutationFn: indiaApi.refresh,
@@ -59,7 +60,12 @@ export function CatalogueBrowser() {
   });
 
   const catalogue = catalogueQuery.data;
-  const loading = providerQuery.isLoading || (configured && catalogueQuery.isLoading);
+  const rejectedMaster = Boolean(
+    catalogue &&
+    catalogue.quarantined.length > 0 &&
+    Object.values(catalogue.countsByExchange).reduce((sum, count) => sum + count, 0) === 0,
+  );
+  const loading = providerQuery.isLoading || catalogueQuery.isLoading;
   const error = providerQuery.error ?? catalogueQuery.error;
   const pages = catalogue ? pageCount(catalogue.total, catalogue.pageSize) : 1;
 
@@ -151,9 +157,11 @@ export function CatalogueBrowser() {
             </Alert>
           )}
 
-          {!loading && !error && providerQuery.data && !configured && (
-            <CatalogueEmpty configured={false} />
-          )}
+          {!loading &&
+            !error &&
+            providerQuery.data &&
+            !configured &&
+            catalogue?.status === 'unavailable' && <CatalogueEmpty configured={false} />}
 
           {!loading && !error && configured && catalogue?.status === 'unavailable' && (
             <Alert severity="warning">
@@ -164,7 +172,7 @@ export function CatalogueBrowser() {
             </Alert>
           )}
 
-          {!loading && !error && configured && catalogue && catalogue.status !== 'unavailable' && (
+          {!loading && !error && catalogue && catalogue.status !== 'unavailable' && (
             <>
               <Stack direction="row" spacing={2} useFlexGap sx={{ flexWrap: 'wrap' }}>
                 <MetaLine label={t('india.source')} value={catalogue.sourceUrl} />
@@ -180,7 +188,9 @@ export function CatalogueBrowser() {
                   Missing coverage: {catalogue.missingSegments.join(', ')}.
                 </Alert>
               )}
-              {catalogue.items.length === 0 ? (
+              {rejectedMaster ? (
+                <Alert severity="error">{t('india.masterRejected')}</Alert>
+              ) : catalogue.items.length === 0 ? (
                 <CatalogueEmpty configured />
               ) : (
                 <ContractTable items={catalogue.items} />
@@ -226,14 +236,9 @@ export function CatalogueBrowser() {
                   </ul>
                 </>
               )}
-              {catalogue.quarantined.length > 0 && (
-                <Alert severity="warning">
-                  {t('india.quarantined')}: {catalogue.quarantined.length} visible sample row(s).
-                  Malformed or conflicting rows are never merged into a contract.
-                </Alert>
-              )}
             </>
           )}
+          {catalogue && <CatalogueDiagnostics catalogue={catalogue} />}
         </Stack>
       </Card>
     </Stack>

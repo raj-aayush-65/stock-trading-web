@@ -5,6 +5,7 @@ import Typography from '@mui/material/Typography';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Button, Card, SkeletonText } from '@/ui';
+import { ApiError } from '@/lib/apiClient';
 import { indiaApi } from './api';
 
 export function SessionStatusCard() {
@@ -29,9 +30,13 @@ export function SessionStatusCard() {
         {query.isError && (
           <Alert
             severity="warning"
-            action={<Button onClick={() => void query.refetch()}>{t('india.retry')}</Button>}
+            action={<Button onClick={() => void query.refetch()}>{t('common.retry')}</Button>}
           >
-            {t('india.sessionsError')}
+            {t(
+              query.error instanceof ApiError && query.error.status === 404
+                ? 'india.sessionsNotDeployed'
+                : 'india.sessionsError',
+            )}
           </Alert>
         )}
         {query.data && (
