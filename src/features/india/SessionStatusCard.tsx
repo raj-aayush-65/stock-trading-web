@@ -2,20 +2,63 @@ import Alert from '@mui/material/Alert';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Button, Card, SkeletonText } from '@/ui';
+import { Button, Card, Collapsible, SkeletonText } from '@/ui';
 import { ApiError } from '@/lib/apiClient';
-import { indiaApi } from './api';
+import { formatIndiaTimestamp } from './format';
+import type { IndiaSession } from './sessions';
+import { useIndiaSessions } from './useIndiaSessions';
+
+function SessionDetails({ session, checkedAt }: { session: IndiaSession; checkedAt: string }) {
+  const { t } = useTranslation();
+  return (
+    <Stack spacing={0.75}>
+      <Typography variant="body2">
+        {t('india.sessionsChecked')}: {formatIndiaTimestamp(checkedAt)}
+      </Typography>
+      {session.opens && session.closes && (
+        <Typography variant="body2">
+          {t('india.sessionHours', {
+            opens: session.opens.slice(0, 5),
+            closes: session.closes.slice(0, 5),
+          })}
+        </Typography>
+      )}
+      {session.version && (
+        <Typography variant="body2">
+          {t('india.calendarVersion')}: {session.version}
+        </Typography>
+      )}
+      {session.effectiveTo && (
+        <Typography variant="body2">
+          {t('india.calendarCovers', { date: session.effectiveTo })}
+        </Typography>
+      )}
+      {session.validUntil && (
+        <Typography variant="body2">
+          {t('india.calendarReviewBy', { time: formatIndiaTimestamp(session.validUntil) })}
+        </Typography>
+      )}
+      <Typography variant="body2" color="text.secondary">
+        {session.reason}
+      </Typography>
+      {(session.sources ?? []).map((source) => (
+        <Link key={source.url} href={source.url} target="_blank" rel="noopener noreferrer">
+          {source.label} ({t(`india.grade_${source.grade}`)})
+        </Link>
+      ))}
+      {!session.sources?.length && session.sourceUrl && (
+        <Link href={session.sourceUrl} target="_blank" rel="noopener noreferrer">
+          {t('india.calendarSource')} ({session.version})
+        </Link>
+      )}
+    </Stack>
+  );
+}
 
 export function SessionStatusCard() {
   const { t } = useTranslation();
-  const query = useQuery({
-    queryKey: ['india', 'sessions'],
-    queryFn: indiaApi.sessions,
-    staleTime: 30_000,
-    refetchInterval: 60_000,
-  });
+  const query = useIndiaSessions();
   return (
     <Card aria-labelledby="india-sessions-title">
       <Stack spacing={1.5}>
@@ -41,18 +84,6 @@ export function SessionStatusCard() {
         )}
         {query.data && (
           <>
-            <Typography variant="body2">
-              {t('india.sessionsChecked')}:{' '}
-              {new Intl.DateTimeFormat('en-IN', {
-                timeZone: 'Asia/Kolkata',
-                dateStyle: 'medium',
-                timeStyle: 'short',
-              }).format(new Date(query.data.checkedAt))}{' '}
-              IST
-            </Typography>
-            <Typography variant="body2">
-              {t(`india.persistence_${query.data.persistence}`)}
-            </Typography>
             {query.data.warnings.map((warning) => (
               <Alert severity="warning" key={warning}>
                 {warning}
@@ -62,21 +93,27 @@ export function SessionStatusCard() {
               <Alert severity="info">{t('india.sessionsEmpty')}</Alert>
             )}
             {query.data.sessions.map((session) => (
-              <Stack spacing={0.5} key={session.exchange}>
+              <Stack spacing={1} key={session.exchange}>
                 <Typography component="h3" variant="subtitle1">
                   {session.exchange}: {t(`india.session_${session.state}`)}
                 </Typography>
-                <Typography variant="body2">{session.reason}</Typography>
-                {session.opens && session.closes && (
-                  <Typography variant="body2">
-                    {session.opens}–{session.closes} IST
-                  </Typography>
-                )}
-                {session.sourceUrl && (
-                  <Link href={session.sourceUrl} target="_blank" rel="noopener noreferrer">
-                    {t('india.calendarSource')} ({session.version})
-                  </Link>
-                )}
+                <Alert
+                  severity={
+                    session.state === 'open'
+                      ? 'success'
+                      : session.state === 'unknown'
+                        ? 'warning'
+                        : 'info'
+                  }
+                >
+                  {session.message ?? session.reason}
+                </Alert>
+                <Collapsible
+                  id={`india-session-${session.exchange}`}
+                  title={t('india.technicalTitle')}
+                >
+                  <SessionDetails session={session} checkedAt={query.data.checkedAt} />
+                </Collapsible>
               </Stack>
             ))}
             <Typography variant="body2" color="text.secondary">

@@ -5,33 +5,11 @@ import { ApiError } from '@/lib/apiClient';
 import { indiaApi } from './api';
 import { IndiaFoCatalogueScreen } from './IndiaFoCatalogueScreen';
 import { SessionStatusCard } from './SessionStatusCard';
-import { indiaSessionsSchema, type IndiaSessions } from './sessions';
+import { indiaSessionsSchema } from './sessions';
+import { sessionsBody } from './testFixtures';
 
 vi.mock('./api', () => ({ indiaApi: { sessions: vi.fn(), referenceMetadata: vi.fn() } }));
 vi.mock('./CatalogueBrowser', () => ({ CatalogueBrowser: () => <div>Catalogue</div> }));
-
-const response: IndiaSessions = {
-  schemaVersion: 'india-sessions-v1',
-  checkedAt: '2026-11-19T05:00:00Z',
-  indiaTime: '2026-11-19T10:30:00+05:30',
-  persistence: 'disabled',
-  warnings: [],
-  sessions: [
-    {
-      exchange: 'NSE',
-      state: 'unknown',
-      sessionDate: '2026-11-19',
-      reason: 'No verified calendar.',
-      version: null,
-      sourceUrl: null,
-      sourceAsOf: null,
-      validUntil: null,
-      calendarStatus: null,
-      opens: null,
-      closes: null,
-    },
-  ],
-};
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -41,68 +19,82 @@ beforeEach(() => {
 it('explains a missing backend route without treating it as a market closure', async () => {
   vi.mocked(indiaApi.sessions).mockRejectedValue(new ApiError(404, 'Not Found'));
   renderWithApp(<SessionStatusCard />);
-  expect(
-    await screen.findByText(/deployment does not have the sessions endpoint/),
-  ).toBeInTheDocument();
+  expect(await screen.findByText(/does not have the market-hours feature/)).toBeInTheDocument();
 });
 
 it('shows a skeleton while loading', () => {
   vi.mocked(indiaApi.sessions).mockReturnValue(new Promise(() => {}));
   renderWithApp(<SessionStatusCard />);
-  expect(screen.getByLabelText('Loading exchange sessions')).toBeInTheDocument();
+  expect(screen.getByLabelText('Loading market hours')).toBeInTheDocument();
 });
 
-it('integrates sessions and shows unknown hours without invented data', async () => {
-  vi.mocked(indiaApi.sessions).mockResolvedValue(response);
+it('leads with the plain-language schedule message and keeps sources in details', async () => {
+  vi.mocked(indiaApi.sessions).mockResolvedValue(sessionsBody());
   renderWithApp(<IndiaFoCatalogueScreen />);
-  expect(await screen.findByText('NSE: Hours not verified')).toBeInTheDocument();
+  expect(await screen.findByText('NSE: Scheduled open')).toBeInTheDocument();
+  expect(
+    screen.getByText('Trading is scheduled to be open. It closes at 15:40 IST.'),
+  ).toBeInTheDocument();
   expect(screen.getByText('Catalogue')).toBeInTheDocument();
-  expect(screen.getByText(/10:30/)).toHaveTextContent('IST');
+  expect(screen.queryByText(/Published hours today/)).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Technical details' }));
+  expect(await screen.findByText('Published hours today: 09:15–15:40 IST')).toBeVisible();
+  expect(screen.getByText(/Last checked: 01 Dec 2026/)).toBeVisible();
+  expect(screen.getByText('The calendar covers dates up to 2026-12-31.')).toBeVisible();
+  expect(
+    screen.getByRole('link', { name: /Synthetic primary source \(exchange source\)/ }),
+  ).toHaveAttribute('href', 'https://example.com/holidays');
 });
 
-it('shows sourced hours, warnings and stale status explanations', async () => {
+it('shows unknown hours and the legacy single-source link without inventing a schedule', async () => {
+  vi.mocked(indiaApi.sessions).mockResolvedValue(
+    sessionsBody({
+      state: 'unknown',
+      message: null,
+      reason: 'No sourced exchange calendar is available for this date.',
+      sources: [],
+      opens: null,
+      closes: null,
+      effectiveTo: null,
+      validUntil: null,
+      version: 'old-v1',
+    }),
+  );
+  renderWithApp(<SessionStatusCard />);
+  expect(await screen.findByText('NSE: Hours not confirmed')).toBeInTheDocument();
+  expect(screen.getAllByText(/No sourced exchange calendar/)).not.toHaveLength(0);
+  await userEvent.click(screen.getByRole('button', { name: 'Technical details' }));
+  expect(await screen.findByRole('link', { name: 'Calendar source (old-v1)' })).toBeVisible();
+});
+
+it('shows warnings and holiday status', async () => {
   vi.mocked(indiaApi.sessions).mockResolvedValue({
-    ...response,
-    persistence: 'available',
+    ...sessionsBody({ state: 'holiday', message: 'Today is a market holiday.' }),
     warnings: ['Saved source needs review.'],
-    sessions: [
-      {
-        ...response.sessions[0]!,
-        state: 'open',
-        reason: 'Published session.',
-        opens: '09:15',
-        closes: '15:30',
-        sourceUrl: 'https://example.com/calendar',
-        version: 'synthetic-v1',
-      },
-    ],
   });
   renderWithApp(<SessionStatusCard />);
-  expect(await screen.findByText('NSE: Within published trading hours')).toBeInTheDocument();
-  expect(screen.getByText('09:15–15:30 IST')).toBeInTheDocument();
-  expect(screen.getByRole('link')).toHaveAttribute('href', 'https://example.com/calendar');
+  expect(await screen.findByText('Today is a market holiday.')).toBeInTheDocument();
   expect(screen.getByText('Saved source needs review.')).toBeInTheDocument();
 });
 
 it('retries failures and renders an empty calendar result', async () => {
   vi.mocked(indiaApi.sessions)
     .mockRejectedValueOnce(new Error('offline'))
-    .mockResolvedValue({ ...response, sessions: [] });
+    .mockResolvedValue({ ...sessionsBody(), sessions: [] });
   renderWithApp(<SessionStatusCard />);
-  const retry = await screen.findByRole('button');
-  await userEvent.click(retry);
+  expect(await screen.findByText(/Do not assume the market is open/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
   expect(await screen.findByText('No exchange calendar is available.')).toBeInTheDocument();
 });
 
 it('validates session dates, timestamp offsets and states at the boundary', () => {
-  expect(indiaSessionsSchema.parse(response)).toEqual(response);
+  const body = sessionsBody();
+  expect(indiaSessionsSchema.parse(body)).toEqual(body);
+  expect(indiaSessionsSchema.safeParse({ ...body, checkedAt: '2026-11-19T05:00:00' }).success).toBe(
+    false,
+  );
   expect(
-    indiaSessionsSchema.safeParse({ ...response, checkedAt: '2026-11-19T05:00:00' }).success,
-  ).toBe(false);
-  expect(
-    indiaSessionsSchema.safeParse({
-      ...response,
-      sessions: [{ ...response.sessions[0], state: 'maybe' }],
-    }).success,
+    indiaSessionsSchema.safeParse({ ...body, sessions: [{ ...body.sessions[0], state: 'maybe' }] })
+      .success,
   ).toBe(false);
 });

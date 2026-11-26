@@ -1,96 +1,71 @@
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card } from '@/ui';
 import { CheckStatusIcon, InfoStatusIcon, WarningStatusIcon } from '@/ui/icons';
 import type { IndiaCatalogue, IndiaProvider } from './contracts';
 import { formatIndiaTimestamp } from './format';
+import {
+  capabilityLines,
+  scheduleLine,
+  storageLine,
+  type StatusLine,
+  type Tone,
+} from './statusText';
+import { useIndiaSessions } from './useIndiaSessions';
 
-type Tone = 'ok' | 'warn' | 'info';
+export interface PriceFreshness {
+  state: 'none' | 'fresh' | 'old' | 'unknown';
+  receivedAt?: string | null;
+}
 
 export interface StatusStripProps {
   serverState: 'checking' | 'ok' | 'error';
   provider?: IndiaProvider;
   catalogue?: IndiaCatalogue;
+  prices?: PriceFreshness;
 }
 
-function Item({
-  label,
-  value,
-  hint,
-  tone,
-}: {
-  label: string;
-  value: string;
-  hint: string;
-  tone: Tone;
-}) {
+function Item({ label, tone, children }: { label: string; tone: Tone; children: ReactNode }) {
   const Icon =
     tone === 'ok' ? CheckStatusIcon : tone === 'warn' ? WarningStatusIcon : InfoStatusIcon;
   return (
-    <Stack component="li" spacing={0.5} sx={{ flex: '1 1 14rem', listStyle: 'none', minWidth: 0 }}>
-      <Typography color="text.secondary" variant="caption">
-        {label}
-      </Typography>
+    <Stack component="li" spacing={0.5} sx={{ flex: '1 1 13rem', listStyle: 'none', minWidth: 0 }}>
       <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
         <Icon
           fontSize="small"
           color={tone === 'ok' ? 'success' : tone === 'warn' ? 'warning' : 'info'}
         />
-        <Typography component="strong" variant="subtitle2">
-          {value}
+        <Typography component="h3" variant="subtitle2">
+          {label}
         </Typography>
       </Stack>
-      <Typography color="text.secondary" variant="body2">
-        {hint}
-      </Typography>
+      {children}
     </Stack>
   );
 }
 
-/** Three separate answers: can we reach our server, can it reach the provider, how fresh is data. */
-export function StatusStrip({ serverState, provider, catalogue }: StatusStripProps) {
+function worst(lines: StatusLine[]): Tone {
+  return lines.some((l) => l.tone === 'warn')
+    ? 'warn'
+    : lines.every((l) => l.tone === 'ok')
+      ? 'ok'
+      : 'info';
+}
+
+/** Five separate answers, each from its own real source of truth. */
+export function StatusStrip({ serverState, provider, catalogue, prices }: StatusStripProps) {
   const { t } = useTranslation();
-  const failed = catalogue?.refreshState?.phase === 'failed';
-  const providerItem = !provider
-    ? {
-        value: t('india.status_checking'),
-        hint: t('india.provider_checking_hint'),
-        tone: 'info' as Tone,
-      }
-    : !provider.configured
-      ? {
-          value: t('india.provider_missing'),
-          hint: t('india.provider_missing_hint'),
-          tone: 'warn' as Tone,
-        }
-      : failed
-        ? {
-            value: t('india.provider_failed'),
-            hint: catalogue?.refreshState?.message ?? t('india.provider_failed_hint'),
-            tone: 'warn' as Tone,
-          }
-        : {
-            value: t('india.provider_set'),
-            hint: t('india.provider_set_hint'),
-            tone: 'info' as Tone,
-          };
-  const freshness =
-    !catalogue || catalogue.status === 'unavailable' || catalogue.status === 'loading'
-      ? { value: t('india.feed_none'), hint: t('india.feed_none_hint'), tone: 'info' as Tone }
-      : catalogue.status === 'stale'
-        ? {
-            value: t('india.feed_stale'),
-            hint: t('india.feed_stale_hint', { time: formatIndiaTimestamp(catalogue.retrievedAt) }),
-            tone: 'warn' as Tone,
-          }
-        : {
-            value: t('india.feed_reference'),
-            hint: t('india.feed_reference_hint', {
-              time: formatIndiaTimestamp(catalogue.retrievedAt),
-            }),
-            tone: 'info' as Tone,
-          };
+  const sessions = useIndiaSessions();
+  const access = capabilityLines(provider, formatIndiaTimestamp);
+  const schedule = scheduleLine(
+    sessions.data?.sessions.find((item) => item.exchange === 'NSE'),
+    sessions.isError,
+  );
+  const storage = storageLine(catalogue?.storage, formatIndiaTimestamp);
+  const price = prices ?? { state: 'none' };
+  const priceKey = `india.prices_${price.state}`;
   return (
     <Card aria-label={t('india.statusTitle')}>
       <Stack
@@ -102,12 +77,34 @@ export function StatusStrip({ serverState, provider, catalogue }: StatusStripPro
       >
         <Item
           label={t('india.server')}
-          value={t(`india.server_${serverState}`)}
-          hint={t(`india.server_${serverState}_hint`)}
           tone={serverState === 'ok' ? 'ok' : serverState === 'error' ? 'warn' : 'info'}
-        />
-        <Item label={t('india.providerAccess')} {...providerItem} />
-        <Item label={t('india.feedFreshness')} {...freshness} />
+        >
+          <Typography variant="body2">{t(`india.server_${serverState}_hint`)}</Typography>
+        </Item>
+        <Item label={t('india.providerAccess')} tone={worst(access)}>
+          {access.map((line) => (
+            <Typography variant="body2" key={`${line.key}-${String(line.params?.what ?? '')}`}>
+              {t(line.key, {
+                ...line.params,
+                what: line.params?.what ? t(String(line.params.what)) : '',
+              })}
+            </Typography>
+          ))}
+        </Item>
+        <Item label={t('india.schedule')} tone={schedule.tone}>
+          <Typography variant="body2">{schedule.text ?? t(schedule.key)}</Typography>
+        </Item>
+        <Item
+          label={t('india.feedFreshness')}
+          tone={price.state === 'fresh' ? 'ok' : price.state === 'none' ? 'info' : 'warn'}
+        >
+          <Typography variant="body2">
+            {t(priceKey, { time: formatIndiaTimestamp(price.receivedAt) })}
+          </Typography>
+        </Item>
+        <Item label={t('india.savedData')} tone={storage.tone}>
+          <Typography variant="body2">{t(storage.key, storage.params)}</Typography>
+        </Item>
       </Stack>
     </Card>
   );

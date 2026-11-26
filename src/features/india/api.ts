@@ -1,10 +1,20 @@
 import { apiRequest } from '@/lib/apiClient';
 import { apiStream } from '@/lib/apiStream';
 import { refreshStateSchema } from './refresh';
+import { livePriceSchema } from './livePrices';
+import { historySchema, historyContractsSchema, type HistoryRequest } from './history';
 import { indiaCatalogueSchema, indiaProviderSchema } from './contracts';
 import type { IndiaCatalogue, IndiaProvider } from './contracts';
 import { indiaSessionsSchema, type IndiaSessions } from './sessions';
 import { referenceMetadataSchema, type ReferenceMetadata } from './referenceMetadata';
+import {
+  chainSchema,
+  expiriesSchema,
+  quotesSchema,
+  type ChainView,
+  type ExpiriesView,
+  type QuotesView,
+} from './prices';
 
 export interface CatalogueFilters {
   query?: string;
@@ -30,11 +40,43 @@ function cataloguePath(filters: CatalogueFilters): string {
 }
 
 export const indiaApi = {
+  historyContracts(expiry: string, page: number) {
+    const params = new URLSearchParams({ expiry, page: String(page) });
+    return apiRequest(`/api/v1/india/fo/history/contracts?${params}`, historyContractsSchema);
+  },
+  history(request: HistoryRequest, signal: AbortSignal) {
+    return apiRequest('/api/v1/india/fo/history', historySchema, {
+      method: 'POST',
+      body: request,
+      signal,
+    });
+  },
+  livePrices(ids: string[], signal: AbortSignal) {
+    const params = new URLSearchParams({ contractIds: ids.join(',') });
+    return apiStream(
+      `/api/v1/india/fo/stream?${params.toString()}`,
+      livePriceSchema,
+      signal,
+      false,
+      'price',
+    );
+  },
   refreshStatus() {
     return apiRequest('/api/v1/india/fo/catalogue/status', refreshStateSchema);
   },
   refreshEvents(signal: AbortSignal) {
     return apiStream('/api/v1/india/fo/catalogue/events', refreshStateSchema, signal);
+  },
+  expiries(): Promise<ExpiriesView> {
+    return apiRequest('/api/v1/india/fo/expiries', expiriesSchema);
+  },
+  chain(expiry: string, strikes: number): Promise<ChainView> {
+    const params = new URLSearchParams({ expiry, strikes: String(strikes) });
+    return apiRequest(`/api/v1/india/fo/chain?${params.toString()}`, chainSchema);
+  },
+  quotes(contractIds: string[]): Promise<QuotesView> {
+    const params = new URLSearchParams({ contractIds: contractIds.join(',') });
+    return apiRequest(`/api/v1/india/fo/quotes?${params.toString()}`, quotesSchema);
   },
   referenceMetadata(): Promise<ReferenceMetadata> {
     return apiRequest('/api/v1/india/fo/reference-metadata', referenceMetadataSchema);

@@ -1,11 +1,15 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/ui';
 import { CatalogueBrowser } from './CatalogueBrowser';
+import { OptionChainPanel } from './OptionChainPanel';
 import { ReferenceMetadataCard } from './ReferenceMetadataCard';
 import { SessionStatusCard } from './SessionStatusCard';
+import type { PriceFreshness } from './StatusStrip';
 
 export function IndiaFoCatalogueScreen() {
   const { t } = useTranslation();
+  const [prices, setPrices] = useState<PriceFreshness>({ state: 'none' });
   return (
     <div className="workspace">
       <section className="workspace-heading">
@@ -17,8 +21,10 @@ export function IndiaFoCatalogueScreen() {
         <Badge>{t('india.readOnly')}</Badge>
       </section>
       <SessionStatusCard />
+      <CatalogueBrowser prices={prices}>
+        <OptionChainPanel onFreshness={setPrices} />
+      </CatalogueBrowser>
       <ReferenceMetadataCard />
-      <CatalogueBrowser />
     </div>
   );
 }

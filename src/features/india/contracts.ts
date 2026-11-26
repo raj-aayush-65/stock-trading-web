@@ -8,6 +8,14 @@ const capabilitySchema = z.object({
   sourceUrl: z.string().nullable().optional(),
 });
 
+const capabilityCheckSchema = z.object({
+  name: z.enum(['instrument_master', 'option_chain', 'quotes', 'history', 'streaming']),
+  state: z.enum(['not_checked', 'ok', 'failed']),
+  checkedAt: z.string().datetime({ offset: true }).nullable().optional(),
+  code: z.string().nullable().optional(),
+  message: z.string().nullable().optional(),
+});
+
 export const indiaProviderSchema = z.object({
   schemaVersion: z.literal('india-provider-v1'),
   provider: z.string(),
@@ -24,6 +32,7 @@ export const indiaProviderSchema = z.object({
   notes: z.array(z.string()),
   checkedAt: z.string().datetime({ offset: true }),
   warnings: z.array(z.string()),
+  checks: z.array(capabilityCheckSchema).optional(),
 });
 
 const contractSchema = z.object({
@@ -81,6 +90,34 @@ const coverageSchema = z.object({
     z.object({ code: z.string(), count: z.number(), meaning: z.string(), action: z.string() }),
   ),
   summary: z.string(),
+  acceptedByKind: z.record(z.number()).optional(),
+  rejectedByKind: z.record(z.number()).optional(),
+  missingKinds: z.array(z.string()).optional(),
+  excludedExpiredRows: z.number().optional(),
+  futureFieldValues: z
+    .array(
+      z.object({
+        column: z.string(),
+        rawValue: z.string(),
+        rows: z.number(),
+        treatment: z.string(),
+      }),
+    )
+    .optional(),
+});
+
+const storageSchema = z.object({
+  state: z.enum([
+    'disabled',
+    'not_attempted',
+    'schema_unavailable',
+    'write_failed',
+    'budget_reached',
+    'saved',
+    'unchanged',
+  ]),
+  message: z.string().nullable().optional(),
+  savedAt: z.string().datetime({ offset: true }).nullable().optional(),
 });
 
 export const indiaCatalogueSchema = z.object({
@@ -110,9 +147,12 @@ export const indiaCatalogueSchema = z.object({
   unavailableReason: z.string().nullable().optional(),
   staleReason: z.string().nullable().optional(),
   coverage: coverageSchema.nullable().optional(),
+  storage: storageSchema.nullable().optional(),
 });
 
 export type IndiaProvider = z.infer<typeof indiaProviderSchema>;
 export type IndiaCatalogue = z.infer<typeof indiaCatalogueSchema>;
 export type IndiaContract = z.infer<typeof contractSchema>;
 export type IndiaCoverage = z.infer<typeof coverageSchema>;
+export type IndiaStorage = z.infer<typeof storageSchema>;
+export type CapabilityCheck = z.infer<typeof capabilityCheckSchema>;

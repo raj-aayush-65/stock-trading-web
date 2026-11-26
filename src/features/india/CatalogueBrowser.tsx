@@ -1,24 +1,33 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Badge, Button, Card, Input } from '@/ui';
+import { Badge, Button, Card, Collapsible, Input } from '@/ui';
 import { indiaApi } from './api';
-import { CatalogueEmpty, CatalogueSkeleton, ContractTable, ToggleRow } from './CatalogueParts';
+import {
+  CatalogueEmpty,
+  CatalogueSkeleton,
+  ColumnHelp,
+  ContractTable,
+  ToggleRow,
+} from './CatalogueParts';
 import { CoveragePanel } from './CoveragePanel';
 import { pageCount } from './format';
-import { StatusStrip } from './StatusStrip';
+import { StatusStrip, type PriceFreshness } from './StatusStrip';
 import { TechnicalDetails } from './TechnicalDetails';
 import { useCatalogueRefresh } from './useCatalogueRefresh';
 
 type Exchange = 'ALL' | 'NSE' | 'BSE';
 type Kind = 'ALL' | 'future' | 'call' | 'put';
 
-// Poll every 3 s while a background refresh is running, then stop.
+// Progress comes from the refresh SSE (status polling only as a fallback).
 
-export function CatalogueBrowser() {
+export function CatalogueBrowser({
+  prices,
+  children,
+}: { prices?: PriceFreshness; children?: ReactNode } = {}) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [query, setQuery] = useState('');
@@ -97,12 +106,18 @@ export function CatalogueBrowser() {
       <Alert severity="info">
         {t('india.scopeNotice', { scope: (scoped ? scope : ['NSE:NIFTY']).join(', ') })}
       </Alert>
-      <StatusStrip serverState={serverState} provider={providerQuery.data} catalogue={catalogue} />
+      <StatusStrip
+        serverState={serverState}
+        provider={providerQuery.data}
+        catalogue={catalogue}
+        prices={prices}
+      />
       {refreshState && (
         <Typography role="status">
           {t(`india.refresh_${refreshState.phase}`)} {refreshState.message}
         </Typography>
       )}
+      {children}
 
       <Card aria-labelledby="india-catalogue-title">
         <Stack spacing={2}>
@@ -236,7 +251,12 @@ export function CatalogueBrowser() {
               ) : catalogue.items.length === 0 ? (
                 <CatalogueEmpty configured />
               ) : (
-                <ContractTable items={catalogue.items} />
+                <>
+                  <ContractTable items={catalogue.items} />
+                  <Collapsible id="india-column-help" title={t('india.columnHelpTitle')}>
+                    <ColumnHelp />
+                  </Collapsible>
+                </>
               )}
               {catalogue.total > 0 && (
                 <Stack

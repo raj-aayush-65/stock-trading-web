@@ -5,6 +5,7 @@ import { indiaApi } from './api';
 import { indiaCatalogueSchema, indiaProviderSchema } from './contracts';
 import type { IndiaCatalogue, IndiaProvider } from './contracts';
 import { CatalogueBrowser } from './CatalogueBrowser';
+import { sessionsBody } from './testFixtures';
 
 vi.mock('./useCatalogueRefresh', () => ({ useCatalogueRefresh: () => null }));
 
@@ -15,6 +16,7 @@ vi.mock('./api', () => ({
     refresh: vi.fn(),
     refreshStatus: vi.fn(),
     refreshEvents: vi.fn(),
+    sessions: vi.fn(),
   },
 }));
 
@@ -69,7 +71,7 @@ const catalogueBody = {
       underlyingKind: 'index',
       kind: 'call',
       expiryDate: '2026-11-19',
-      strike: '25000',
+      strike: '25000.00',
       lotSize: 75,
       tickSize: '0.05',
       multiplier: '1',
@@ -90,6 +92,32 @@ const catalogueBody = {
   warnings: ['Contract metadata is not proof of tradability.'],
 };
 
+const coverage = {
+  schemaVersion: 'india-coverage-v1',
+  state: 'partial',
+  loadedContracts: 3548,
+  rejectedRows: 3,
+  truncated: false,
+  scopeMissing: [],
+  summary: 'We loaded 3548 contracts. We could not read 3 futures, so the list is incomplete.',
+  reasons: [
+    {
+      code: 'future_with_unknown_option_type',
+      count: 3,
+      meaning: 'A future has a value in the option-type column that is not recorded.',
+      action: 'See the raw value in technical details.',
+    },
+  ],
+  acceptedByKind: { future: 0, call: 1774, put: 1774 },
+  rejectedByKind: { future: 3 },
+  missingKinds: ['future'],
+  excludedExpiredRows: 0,
+  futureFieldValues: [
+    { column: 'OPTION_TYPE', rawValue: 'XX', rows: 3, treatment: 'rejected_unknown' },
+    { column: 'STRIKE_PRICE', rawValue: '', rows: 3, treatment: 'empty' },
+  ],
+};
+
 function provider(over: Record<string, unknown> = {}): IndiaProvider {
   return indiaProviderSchema.parse({ ...providerBody, ...over });
 }
@@ -98,11 +126,16 @@ function catalogue(over: Record<string, unknown> = {}): IndiaCatalogue {
   return indiaCatalogueSchema.parse({ ...catalogueBody, ...over });
 }
 
+async function openTechnical() {
+  await userEvent.click(screen.getByRole('button', { name: 'Technical details' }));
+}
+
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(indiaApi.provider).mockResolvedValue(provider());
   vi.mocked(indiaApi.catalogue).mockResolvedValue(catalogue());
   vi.mocked(indiaApi.refresh).mockResolvedValue(catalogue());
+  vi.mocked(indiaApi.sessions).mockResolvedValue(sessionsBody());
 });
 
 it('shows loading skeletons before the contract table', async () => {
@@ -114,7 +147,7 @@ it('shows loading skeletons before the contract table', async () => {
   expect(await screen.findByText('NIFTY26NOV25000CE')).toBeInTheDocument();
 });
 
-it('shows configuration guidance when neither token nor saved catalogue is available', async () => {
+it('shows configuration guidance when neither token nor saved list is available', async () => {
   vi.mocked(indiaApi.provider).mockResolvedValue(
     provider({ configured: false, status: 'not_configured' }),
   );
@@ -122,167 +155,182 @@ it('shows configuration guidance when neither token nor saved catalogue is avail
     catalogue({ status: 'unavailable', items: [], total: 0 }),
   );
   renderWithApp(<CatalogueBrowser />);
-  expect(await screen.findByText('Connect the read-only provider')).toBeInTheDocument();
-  expect(screen.getByText('Access token missing')).toBeInTheDocument();
-  expect(indiaApi.catalogue).toHaveBeenCalled();
+  expect(await screen.findByText('Connect the read-only data provider')).toBeInTheDocument();
+  expect(screen.getByText(/No provider token is set on the server/)).toBeInTheDocument();
 });
 
-it('reads a saved snapshot even when a provider token is no longer configured', async () => {
+it('reads a saved list even when a provider token is no longer set', async () => {
   vi.mocked(indiaApi.provider).mockResolvedValue(
     provider({ configured: false, status: 'not_configured' }),
   );
   vi.mocked(indiaApi.catalogue).mockResolvedValue(
-    catalogue({ nonDurable: false, status: 'stale' }),
+    catalogue({
+      nonDurable: false,
+      status: 'stale',
+      storage: { state: 'saved', savedAt: '2026-11-17T06:00:00Z' },
+    }),
   );
   renderWithApp(<CatalogueBrowser />);
   expect(await screen.findByRole('table')).toBeInTheDocument();
-  expect(screen.getByText('Saved reference snapshot; not a paper account')).toBeInTheDocument();
+  expect(screen.getByText('Saved reference list (not a paper account)')).toBeInTheDocument();
+  expect(screen.getByText(/Saved successfully\. Last updated 17 Nov 2026/)).toBeInTheDocument();
 });
 
-it('renders sourced contracts with lot, tick, lifecycle and unverified tradability', async () => {
+it('renders contracts with grouped strikes, lot, raw price step and plain labels', async () => {
   renderWithApp(<CatalogueBrowser />);
   expect(await screen.findByRole('table')).toBeInTheDocument();
-  expect(screen.getByText('NIFTY26NOV25000CE')).toBeInTheDocument();
   expect(screen.getByText('25,000')).toBeInTheDocument();
   expect(screen.getByText('75')).toBeInTheDocument();
   expect(screen.getByText('0.05')).toBeInTheDocument();
-  expect(screen.getByText('Active listing')).toBeInTheDocument();
-  expect(screen.getAllByText('Tradability unverified').length).toBeGreaterThan(0);
-  expect(screen.getByText(/In-memory snapshot/)).toBeInTheDocument();
+  expect(screen.getByText('Listed')).toBeInTheDocument();
+  expect(screen.getByText('Tradability not checked')).toBeInTheDocument();
   expect(
-    screen.getByRole('columnheader', { name: /Tick size \(provider unit unverified\)/ }),
+    screen.getByRole('columnheader', { name: 'Price step (as received)' }),
   ).toBeInTheDocument();
+  expect(
+    screen.getAllByText('This list is saved only until the server restarts.'),
+  ).not.toHaveLength(0);
+  await userEvent.click(screen.getByRole('button', { name: 'What these columns mean' }));
+  expect(await screen.findByText(/rupees or paise/)).toBeVisible();
 });
 
 it('keeps provider internals collapsed until the user opens technical details', async () => {
   renderWithApp(<CatalogueBrowser />);
   await screen.findByRole('table');
   expect(screen.queryByText('Documentation is not account entitlement.')).not.toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: 'Technical details' }));
+  await openTechnical();
   expect(await screen.findByText('Documentation is not account entitlement.')).toBeVisible();
   expect(screen.getByText('api.indstocks.com')).toBeVisible();
   expect(screen.getByText('abc123')).toBeVisible();
 });
 
-it('separates server connection, provider access and market-data freshness', async () => {
+it('separates server, provider access, schedule, price freshness and saved data', async () => {
   renderWithApp(<CatalogueBrowser />);
   await screen.findByRole('table');
-  expect(screen.getByText('Server connection')).toBeInTheDocument();
-  expect(screen.getByText('Connected')).toBeInTheDocument();
-  expect(screen.getByText('Token set, access unverified')).toBeInTheDocument();
-  expect(screen.getByText('Reference data only')).toBeInTheDocument();
-  expect(screen.getByText(/There are no live prices here/)).toBeInTheDocument();
+  expect(screen.getByText(/Our server is answering/)).toBeInTheDocument();
+  expect(screen.getByText(/A token is set\. We have not used it yet/)).toBeInTheDocument();
+  expect(await screen.findByText(/Trading is scheduled to be open/)).toBeInTheDocument();
+  expect(screen.getByText(/This list has no prices/)).toBeInTheDocument();
+  expect(screen.getByText('Nothing has been saved yet.')).toBeInTheDocument();
+});
+
+it('reports per-capability results from real request outcomes', async () => {
+  vi.mocked(indiaApi.provider).mockResolvedValue(
+    provider({
+      checks: [
+        {
+          name: 'instrument_master',
+          state: 'failed',
+          checkedAt: '2026-11-17T06:00:00Z',
+          message: 'Provider returned 503.',
+        },
+        { name: 'option_chain', state: 'not_checked' },
+      ],
+    }),
+  );
+  vi.mocked(indiaApi.catalogue).mockResolvedValue(
+    catalogue({ status: 'stale', staleReason: 'Provider down; showing the last good copy.' }),
+  );
+  renderWithApp(<CatalogueBrowser />);
+  expect(
+    await screen.findByText(/Contract list: failed at .*Provider returned 503\./),
+  ).toBeInTheDocument();
+  expect(screen.getByText('Option-chain prices: not checked yet.')).toBeInTheDocument();
+  expect(await screen.findByText('Out of date')).toBeInTheDocument();
+  expect(screen.getByText('Provider down; showing the last good copy.')).toBeInTheDocument();
+});
+
+it('shows a successful contract-list check without implying price access', async () => {
+  vi.mocked(indiaApi.provider).mockResolvedValue(
+    provider({
+      checks: [
+        { name: 'instrument_master', state: 'ok', checkedAt: '2026-11-17T06:00:00Z' },
+        { name: 'option_chain', state: 'not_checked' },
+      ],
+    }),
+  );
+  renderWithApp(<CatalogueBrowser />);
+  expect(await screen.findByText(/Contract list: worked at 17 Nov 2026/)).toBeInTheDocument();
+  expect(screen.getByText('Option-chain prices: not checked yet.')).toBeInTheDocument();
+});
+
+it.each([
+  ['schema_unavailable', /database tables are missing/],
+  ['write_failed', /Saving failed/],
+  ['budget_reached', /storage limit was reached/],
+  ['disabled', /saved only until the server restarts/],
+])('explains storage state %s in plain words', async (state, text) => {
+  vi.mocked(indiaApi.catalogue).mockResolvedValue(catalogue({ storage: { state } }));
+  renderWithApp(<CatalogueBrowser />);
+  expect((await screen.findAllByText(text)).length).toBeGreaterThan(0);
 });
 
 it('reports an unreachable server separately from provider access', async () => {
   vi.mocked(indiaApi.catalogue).mockRejectedValue(new Error('offline'));
   renderWithApp(<CatalogueBrowser />);
-  expect(await screen.findByText('Not reachable')).toBeInTheDocument();
+  expect(await screen.findByText(/Our server did not answer/)).toBeInTheDocument();
 });
 
-it('shows a failed provider refresh and a stale contract list in the status strip', async () => {
-  vi.mocked(indiaApi.catalogue).mockResolvedValue(
-    catalogue({
-      status: 'stale',
-      staleReason: 'Provider down.',
-      refreshState: {
-        phase: 'failed',
-        jobId: 'j1',
-        startedAt: null,
-        finishedAt: null,
-        message: 'Provider returned 503.',
-      },
-    }),
-  );
+it('reports unknown hours when the schedule cannot be checked', async () => {
+  vi.mocked(indiaApi.sessions).mockRejectedValue(new Error('offline'));
   renderWithApp(<CatalogueBrowser />);
-  expect(await screen.findByText('Last refresh failed')).toBeInTheDocument();
-  expect(screen.getByText('Provider returned 503.')).toBeInTheDocument();
-  expect(screen.getByText('Contract list is out of date')).toBeInTheDocument();
+  expect(
+    await screen.findByText("We could not check today's hours. Please check again."),
+  ).toBeInTheDocument();
 });
 
-it('offers only filters the NIFTY scope can satisfy and disables expired contracts', async () => {
+it('offers only filters the NIFTY scope supports and hides expired contracts', async () => {
   vi.mocked(indiaApi.catalogue).mockResolvedValue(
-    catalogue({
-      scope: ['NSE:NIFTY'],
-      countsByKind: { future: 0, call: 1, put: 1 },
-    }),
+    catalogue({ scope: ['NSE:NIFTY'], countsByKind: { future: 0, call: 1, put: 1 } }),
   );
   renderWithApp(<CatalogueBrowser />);
   await screen.findByRole('table');
-  expect(screen.getByText(/Scope: NSE:NIFTY futures and options only/)).toBeInTheDocument();
+  expect(
+    screen.getByText(/Showing NIFTY futures and options only \(NSE:NIFTY\)/),
+  ).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'NSE' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'BSE' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Futures' })).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Calls' })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Include expired' })).toBeDisabled();
-  expect(screen.getByText('Expired contracts are not loaded in this scope.')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Include expired' })).not.toBeInTheDocument();
+  expect(screen.getByText('Expired contracts are not part of this list.')).toBeInTheDocument();
 });
 
-it('explains partial coverage with counted reasons and actions', async () => {
-  vi.mocked(indiaApi.catalogue).mockResolvedValue(
-    catalogue({
-      status: 'partial',
-      coverage: {
-        schemaVersion: 'india-coverage-v1',
-        state: 'partial',
-        loadedContracts: 3548,
-        rejectedRows: 12,
-        truncated: false,
-        scopeMissing: [],
-        summary: '3548 contracts passed validation. 12 provider rows were rejected.',
-        reasons: [
-          {
-            code: 'invalid_expiry_date',
-            count: 12,
-            meaning: 'The expiry date could not be read.',
-            action: 'Compare the raw value.',
-          },
-        ],
-      },
-    }),
-  );
+it('explains the incomplete list from counts, with codes only in technical details', async () => {
+  vi.mocked(indiaApi.catalogue).mockResolvedValue(catalogue({ status: 'partial', coverage }));
   renderWithApp(<CatalogueBrowser />);
-  expect(await screen.findByText('Why coverage is partial')).toBeInTheDocument();
-  expect(screen.getByText(/12 provider rows were rejected/)).toBeInTheDocument();
-  expect(screen.getByText(/12 rows: The expiry date could not be read/)).toBeInTheDocument();
-  expect(screen.getByText(/What to do: Compare the raw value/)).toBeInTheDocument();
+  expect(await screen.findByText('Why the list is incomplete')).toBeInTheDocument();
+  expect(screen.getByText(/We could not read 3 futures/)).toBeInTheDocument();
+  expect(screen.getByText(/3 rows: A future has a value/)).toBeInTheDocument();
+  expect(screen.getByText(/What you can do: See the raw value/)).toBeInTheDocument();
+  expect(screen.queryByText(/future_with_unknown_option_type/)).not.toBeInTheDocument();
+  await openTechnical();
+  expect(
+    await screen.findByText(/Reason code: future_with_unknown_option_type \(3\)/),
+  ).toBeVisible();
+  expect(
+    screen.getByText(/OPTION_TYPE = 'XX': 3 rows, rejected: not a recorded placeholder/),
+  ).toBeVisible();
+  expect(screen.getByText(/STRIKE_PRICE = \(empty\): 3 rows, accepted \(empty\)/)).toBeVisible();
 });
 
-it('admits when a partial catalogue has no recorded reason', async () => {
+it('admits when an incomplete list has no recorded reason', async () => {
   vi.mocked(indiaApi.catalogue).mockResolvedValue(catalogue({ status: 'partial' }));
   renderWithApp(<CatalogueBrowser />);
-  expect(await screen.findByText(/did not report why/)).toBeInTheDocument();
+  expect(await screen.findByText(/did not say why/)).toBeInTheDocument();
 });
 
-it('notes when rejected rows have no recorded reasons and lists missing scope', async () => {
+it('notes rejected rows without reasons and lists missing scope', async () => {
   vi.mocked(indiaApi.catalogue).mockResolvedValue(
     catalogue({
       status: 'partial',
       missingSegments: ['NSE:NIFTY'],
-      coverage: {
-        schemaVersion: 'india-coverage-v1',
-        state: 'partial',
-        loadedContracts: 1,
-        rejectedRows: 2,
-        truncated: false,
-        scopeMissing: [],
-        summary: 'x',
-        reasons: [],
-      },
+      coverage: { ...coverage, rejectedRows: 2, reasons: [], futureFieldValues: [] },
     }),
   );
   renderWithApp(<CatalogueBrowser />);
   expect(await screen.findByText(/did not record a reason/)).toBeInTheDocument();
-  expect(screen.getByText('No contracts were loaded for: NSE:NIFTY.')).toBeInTheDocument();
-});
-
-it('marks a last-good snapshot stale instead of presenting it as fresh', async () => {
-  vi.mocked(indiaApi.catalogue).mockResolvedValue(
-    catalogue({ status: 'stale', staleReason: 'Provider down; showing the last good copy.' }),
-  );
-  renderWithApp(<CatalogueBrowser />);
-  expect(await screen.findByText('Stale snapshot')).toBeInTheDocument();
-  expect(screen.getByText('Provider down; showing the last good copy.')).toBeInTheDocument();
+  expect(screen.getByText('Nothing loaded for: NSE:NIFTY.')).toBeInTheDocument();
 });
 
 it('treats an empty result as valid and explains it', async () => {
@@ -303,19 +351,20 @@ it('reports provider unavailability without inventing contracts', async () => {
     }),
   );
   renderWithApp(<CatalogueBrowser />);
-  expect(await screen.findByText('Catalogue unavailable')).toBeInTheDocument();
+  expect(await screen.findByText('The contract list is not available')).toBeInTheDocument();
   expect(screen.getByText('Access token was rejected.')).toBeInTheDocument();
 });
 
 it('recovers from a request failure on explicit retry', async () => {
   vi.mocked(indiaApi.catalogue).mockRejectedValueOnce(new Error('offline'));
   renderWithApp(<CatalogueBrowser />);
-  expect(await screen.findByText('Could not load the contract catalogue')).toBeInTheDocument();
+  expect(await screen.findByText('We could not load the contract list')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
   expect(await screen.findByText('NIFTY26NOV25000CE')).toBeInTheDocument();
 });
 
-it('applies exchange and kind filters through the typed API', async () => {
+it('applies exchange and kind filters through the typed API for a broad list', async () => {
+  vi.mocked(indiaApi.catalogue).mockResolvedValue(catalogue({ scope: [] }));
   renderWithApp(<CatalogueBrowser />);
   await screen.findByText('NIFTY26NOV25000CE');
   await userEvent.click(screen.getByRole('button', { name: 'NSE' }));
@@ -328,6 +377,12 @@ it('applies exchange and kind filters through the typed API', async () => {
   await waitFor(() =>
     expect(indiaApi.catalogue).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'call' })),
   );
+  await userEvent.click(screen.getByRole('button', { name: 'Include expired' }));
+  await waitFor(() =>
+    expect(indiaApi.catalogue).toHaveBeenLastCalledWith(
+      expect.objectContaining({ includeExpired: true }),
+    ),
+  );
 });
 
 it('paginates without forcing a daily pick', async () => {
@@ -336,14 +391,17 @@ it('paginates without forcing a daily pick', async () => {
   );
   renderWithApp(<CatalogueBrowser />);
   const next = await screen.findByRole('button', { name: 'Next' });
-  expect(next).toBeEnabled();
   await userEvent.click(next);
   await waitFor(() =>
     expect(indiaApi.catalogue).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 })),
   );
+  await userEvent.click(screen.getByRole('button', { name: 'Previous' }));
+  await waitFor(() =>
+    expect(indiaApi.catalogue).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1 })),
+  );
 });
 
-it('distinguishes a wholly rejected legacy master from an empty search and shows raw expiry diagnostics', async () => {
+it('distinguishes a wholly rejected master from an empty search', async () => {
   vi.mocked(indiaApi.catalogue).mockResolvedValue(
     catalogue({
       status: 'partial',
@@ -361,49 +419,30 @@ it('distinguishes a wholly rejected legacy master from an empty search and shows
     }),
   );
   renderWithApp(<CatalogueBrowser />);
-  expect(await screen.findByText(/all contracts were rejected/)).toBeInTheDocument();
+  expect(await screen.findByText(/could not read any contracts/)).toBeInTheDocument();
   expect(screen.queryByText('No contracts match')).not.toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: 'Technical details' }));
+  await openTechnical();
   expect(await screen.findByText(/EXPIRY_DATE value: 'bad-date'/)).toBeInTheDocument();
 });
 
-it('shows refreshing badge and disables refresh button while isRefreshing is true', async () => {
+it('disables refresh while a background refresh runs', async () => {
   vi.mocked(indiaApi.catalogue).mockResolvedValue(
     catalogue({ status: 'unavailable', isRefreshing: true, items: [], total: 0 }),
   );
   renderWithApp(<CatalogueBrowser />);
-  // Badge names the operation; the shared loading button uses the loading label.
   expect(await screen.findAllByText('Refreshing\u2026')).not.toHaveLength(0);
   expect(screen.getByRole('button', { name: 'Loading…' })).toBeDisabled();
-});
-
-it('shows loading info alert while unavailable and refreshing', async () => {
-  vi.mocked(indiaApi.catalogue).mockResolvedValue(
-    catalogue({ status: 'unavailable', isRefreshing: true, items: [], total: 0 }),
-  );
-  renderWithApp(<CatalogueBrowser />);
-  expect(await screen.findByText('Loading contract catalogue')).toBeInTheDocument();
-});
-
-it('shows the initial background state without polling catalogue pages', async () => {
-  vi.mocked(indiaApi.catalogue)
-    .mockResolvedValueOnce(
-      catalogue({ status: 'unavailable', isRefreshing: true, items: [], total: 0 }),
-    )
-    .mockResolvedValue(catalogue());
-  renderWithApp(<CatalogueBrowser />);
-  expect(await screen.findAllByText('Refreshing\u2026')).not.toHaveLength(0);
+  expect(screen.getByText('Loading the contract list')).toBeInTheDocument();
   expect(indiaApi.catalogue).toHaveBeenCalledTimes(1);
 });
 
-it('refresh button triggers POST and preserves current filtered results', async () => {
+it('refresh button triggers POST and preserves current results', async () => {
   vi.mocked(indiaApi.refresh).mockResolvedValue(
     catalogue({ status: 'unavailable', isRefreshing: true, items: [], total: 0 }),
   );
-  vi.mocked(indiaApi.catalogue).mockResolvedValue(catalogue());
   renderWithApp(<CatalogueBrowser />);
   await screen.findByText('NIFTY26NOV25000CE');
-  await userEvent.click(screen.getByRole('button', { name: 'Refresh catalogue' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Refresh list' }));
   expect(await screen.findByText('NIFTY26NOV25000CE')).toBeInTheDocument();
   expect(indiaApi.refresh).toHaveBeenCalledTimes(1);
 });

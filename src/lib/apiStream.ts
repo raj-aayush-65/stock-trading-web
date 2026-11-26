@@ -10,6 +10,7 @@ export async function* apiStream<T>(
   schema: z.ZodType<T>,
   signal: AbortSignal,
   retried = false,
+  event = 'status',
 ): AsyncGenerator<T> {
   const response = await fetch(`${env.apiBaseUrl}${path}`, {
     signal,
@@ -20,17 +21,16 @@ export async function* apiStream<T>(
   });
   if (response.status === 401 && !retried && tokenStore.refresh && (await refreshSession())) {
     await response.body?.cancel();
-    yield* apiStream(path, schema, signal, true);
+    yield* apiStream(path, schema, signal, true, event);
     return;
   }
-  if (!response.ok || !response.body)
-    throw new ApiError(response.status, 'Progress stream unavailable');
+  if (!response.ok || !response.body) throw new ApiError(response.status, 'Stream unavailable');
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   const frames = new SseFrames();
   function parse(frame: string): T[] {
     const lines = frame.split('\n');
-    if (!lines.some((line) => line.trim() === 'event: status')) return [];
+    if (!lines.some((line) => line.trim() === `event: ${event}`)) return [];
     const data = lines
       .filter((line) => line.startsWith('data:'))
       .map((line) => line.slice(5).trim())

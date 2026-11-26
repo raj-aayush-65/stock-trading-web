@@ -116,18 +116,18 @@ export function ToggleRow({
           ))}
         </ToggleButtonGroup>
       )}
-      <Button
-        aria-pressed={includeExpired}
-        disabled={scoped}
-        variant={includeExpired ? 'primary' : 'secondary'}
-        onClick={onExpired}
-      >
-        {t('india.includeExpired')}
-      </Button>
-      {scoped && (
+      {scoped ? (
         <Typography color="text.secondary" variant="caption">
           {t('india.expiredNotLoaded')}
         </Typography>
+      ) : (
+        <Button
+          aria-pressed={includeExpired}
+          variant={includeExpired ? 'primary' : 'secondary'}
+          onClick={onExpired}
+        >
+          {t('india.includeExpired')}
+        </Button>
       )}
     </Stack>
   );
@@ -182,6 +182,24 @@ export function ContractTable({ items }: { items: IndiaContract[] }) {
         </TableBody>
       </Table>
     </TableContainer>
+  );
+}
+
+export function ColumnHelp() {
+  const { t } = useTranslation();
+  return (
+    <Stack component="dl" spacing={0.5} sx={{ m: 0 }}>
+      {(['strike', 'expiry', 'lot', 'tick'] as const).map((key) => (
+        <Typography component="div" variant="body2" key={key}>
+          <Typography component="dt" variant="body2" sx={{ display: 'inline', fontWeight: 600 }}>
+            {t(`india.help_${key}_term`)}:
+          </Typography>{' '}
+          <Typography component="dd" variant="body2" sx={{ display: 'inline', m: 0 }}>
+            {t(`india.help_${key}`)}
+          </Typography>
+        </Typography>
+      ))}
+    </Stack>
   );
 }
 
