@@ -1,3 +1,4 @@
+import { SseFrames } from '@/lib/sseFrames';
 import {
   chunkEventSchema,
   contextEventSchema,
@@ -16,28 +17,18 @@ import type { StreamEvent } from './types';
  * end to drain a trailing frame that was not newline-terminated.
  */
 export class SseParser {
-  private buffer = '';
-
+  private frames = new SseFrames();
   push(fragment: string): StreamEvent[] {
-    this.buffer += fragment;
-    const events: StreamEvent[] = [];
-    let sep = this.buffer.indexOf('\n\n');
-    while (sep !== -1) {
-      const frame = this.buffer.slice(0, sep);
-      this.buffer = this.buffer.slice(sep + 2);
-      const parsed = parseFrame(frame);
-      if (parsed) events.push(parsed);
-      sep = this.buffer.indexOf('\n\n');
-    }
-    return events;
+    return this.frames
+      .push(fragment)
+      .map(parseFrame)
+      .filter((event): event is StreamEvent => event !== null);
   }
-
   flush(): StreamEvent[] {
-    const remaining = this.buffer.trim();
-    this.buffer = '';
-    if (!remaining) return [];
-    const parsed = parseFrame(remaining);
-    return parsed ? [parsed] : [];
+    return this.frames
+      .flush()
+      .map(parseFrame)
+      .filter((event): event is StreamEvent => event !== null);
   }
 }
 

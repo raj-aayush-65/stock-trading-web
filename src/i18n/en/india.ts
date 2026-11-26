@@ -1,4 +1,13 @@
 export const india = {
+  scopeNotice:
+    'Active catalogue: {{scope}}. Other underlyings and expired contracts are not loaded.',
+  refresh_idle: 'No refresh is running.',
+  refresh_downloading: 'Downloading selected contract metadata…',
+  refresh_validating: 'Checking contract details…',
+  refresh_saving: 'Saving validated metadata…',
+  refresh_complete: 'Refresh finished.',
+  refresh_failed: 'Refresh failed.',
+  refresh_interrupted: 'Refresh was interrupted.',
   nav: 'India F&O',
   eyebrow: 'India · NSE & BSE derivatives',
   title: 'Contract catalogue',

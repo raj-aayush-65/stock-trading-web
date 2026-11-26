@@ -6,8 +6,16 @@ import { indiaCatalogueSchema, indiaProviderSchema } from './contracts';
 import type { IndiaCatalogue, IndiaProvider } from './contracts';
 import { CatalogueBrowser } from './CatalogueBrowser';
 
+vi.mock('./useCatalogueRefresh', () => ({ useCatalogueRefresh: () => null }));
+
 vi.mock('./api', () => ({
-  indiaApi: { provider: vi.fn(), catalogue: vi.fn(), refresh: vi.fn() },
+  indiaApi: {
+    provider: vi.fn(),
+    catalogue: vi.fn(),
+    refresh: vi.fn(),
+    refreshStatus: vi.fn(),
+    refreshEvents: vi.fn(),
+  },
 }));
 
 const providerBody = {
@@ -239,13 +247,9 @@ it('shows refreshing badge and disables refresh button while isRefreshing is tru
     catalogue({ status: 'unavailable', isRefreshing: true, items: [], total: 0 }),
   );
   renderWithApp(<CatalogueBrowser />);
-  // Badge and button both show "Refreshing…"
+  // Badge names the operation; the shared loading button uses the loading label.
   expect(await screen.findAllByText('Refreshing\u2026')).not.toHaveLength(0);
-  // The refresh button is disabled (may be matched by loading state or disabled attr)
-  const btns = screen.getAllByRole('button');
-  const refreshBtn = btns.find((b) => /refresh/i.test(b.textContent ?? ''));
-  expect(refreshBtn).toBeDefined();
-  expect(refreshBtn).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Loading…' })).toBeDisabled();
 });
 
 it('shows loading info alert while unavailable and refreshing', async () => {
@@ -256,7 +260,7 @@ it('shows loading info alert while unavailable and refreshing', async () => {
   expect(await screen.findByText('Loading contract catalogue')).toBeInTheDocument();
 });
 
-it('transitions from refreshing to complete when isRefreshing goes false', async () => {
+it('shows the initial background state without polling catalogue pages', async () => {
   vi.mocked(indiaApi.catalogue)
     .mockResolvedValueOnce(
       catalogue({ status: 'unavailable', isRefreshing: true, items: [], total: 0 }),
@@ -264,11 +268,10 @@ it('transitions from refreshing to complete when isRefreshing goes false', async
     .mockResolvedValue(catalogue());
   renderWithApp(<CatalogueBrowser />);
   expect(await screen.findAllByText('Refreshing\u2026')).not.toHaveLength(0);
-  await waitFor(() => expect(indiaApi.catalogue).toHaveBeenCalledTimes(2), { timeout: 10_000 });
-  expect(await screen.findByText('NIFTY26NOV25000CE')).toBeInTheDocument();
+  expect(indiaApi.catalogue).toHaveBeenCalledTimes(1);
 });
 
-it('refresh button triggers POST then polls while isRefreshing', async () => {
+it('refresh button triggers POST and preserves current filtered results', async () => {
   vi.mocked(indiaApi.refresh).mockResolvedValue(
     catalogue({ status: 'unavailable', isRefreshing: true, items: [], total: 0 }),
   );

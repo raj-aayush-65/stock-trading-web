@@ -1,4 +1,6 @@
 import { apiRequest } from '@/lib/apiClient';
+import { apiStream } from '@/lib/apiStream';
+import { refreshStateSchema } from './refresh';
 import { indiaCatalogueSchema, indiaProviderSchema } from './contracts';
 import type { IndiaCatalogue, IndiaProvider } from './contracts';
 import { indiaSessionsSchema, type IndiaSessions } from './sessions';
@@ -27,6 +29,12 @@ function cataloguePath(filters: CatalogueFilters): string {
 }
 
 export const indiaApi = {
+  refreshStatus() {
+    return apiRequest('/api/v1/india/fo/catalogue/status', refreshStateSchema);
+  },
+  refreshEvents(signal: AbortSignal) {
+    return apiStream('/api/v1/india/fo/catalogue/events', refreshStateSchema, signal);
+  },
   sessions(): Promise<IndiaSessions> {
     return apiRequest('/api/v1/india/fo/sessions', indiaSessionsSchema);
   },

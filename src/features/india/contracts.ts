@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { refreshStateSchema } from './refresh';
 
 const capabilitySchema = z.object({
   name: z.string(),
@@ -70,7 +71,9 @@ const quarantinedSchema = z.object({
 
 export const indiaCatalogueSchema = z.object({
   schemaVersion: z.literal('india-catalogue-v1'),
-  status: z.enum(['complete', 'partial', 'stale', 'unavailable']),
+  status: z.enum(['complete', 'partial', 'stale', 'unavailable', 'loading']),
+  scope: z.array(z.string()).optional(),
+  refreshState: refreshStateSchema.nullable().optional(),
   provider: z.string(),
   version: z.string(),
   retrievedAt: z.string().datetime({ offset: true }),

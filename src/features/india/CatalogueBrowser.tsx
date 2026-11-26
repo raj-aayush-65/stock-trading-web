@@ -17,12 +17,12 @@ import {
   ToggleRow,
 } from './CatalogueParts';
 import { formatIndiaTimestamp, pageCount } from './format';
+import { useCatalogueRefresh } from './useCatalogueRefresh';
 
 type Exchange = 'ALL' | 'NSE' | 'BSE';
 type Kind = 'ALL' | 'future' | 'call' | 'put';
 
 // Poll every 3 s while a background refresh is running, then stop.
-const POLL_INTERVAL_MS = 3_000;
 
 export function CatalogueBrowser() {
   const { t } = useTranslation();
@@ -51,7 +51,6 @@ export function CatalogueBrowser() {
       }),
     enabled: providerQuery.isSuccess,
     // Keep polling while the backend has a background task running.
-    refetchInterval: (q) => (q.state.data?.isRefreshing === true ? POLL_INTERVAL_MS : false),
   });
 
   const refresh = useMutation({
@@ -59,9 +58,12 @@ export function CatalogueBrowser() {
     onSuccess: (data) => {
       // Seed the query cache with the immediate POST response (isRefreshing=true),
       // then polling takes over until the background task finishes.
-      queryClient.setQueryData(
-        ['india-catalogue', query, exchange, kind, includeExpired, page],
-        data,
+      queryClient.setQueriesData<import('./contracts').IndiaCatalogue>(
+        { queryKey: ['india-catalogue'] },
+        (previous) =>
+          previous
+            ? { ...previous, isRefreshing: data.isRefreshing, refreshState: data.refreshState }
+            : previous,
       );
       void queryClient.invalidateQueries({ queryKey: ['india-catalogue'] });
       void queryClient.invalidateQueries({ queryKey: ['india', 'sessions'] });
@@ -70,6 +72,10 @@ export function CatalogueBrowser() {
 
   const catalogue = catalogueQuery.data;
   const backgroundRunning = catalogue?.isRefreshing === true || refresh.isPending;
+  const refreshState = useCatalogueRefresh(
+    catalogue?.isRefreshing === true,
+    catalogue?.refreshState?.jobId,
+  );
   const rejectedMaster = Boolean(
     catalogue &&
     catalogue.quarantined.length > 0 &&
@@ -81,6 +87,14 @@ export function CatalogueBrowser() {
 
   return (
     <Stack spacing={2.5}>
+      <Alert severity="info">
+        {t('india.scopeNotice', { scope: catalogue?.scope?.join(', ') || 'NSE:NIFTY' })}
+      </Alert>
+      {refreshState && (
+        <Typography role="status">
+          {t(`india.refresh_${refreshState.phase}`)} {refreshState.message}
+        </Typography>
+      )}
       {providerQuery.data && <ProviderStatusCard provider={providerQuery.data} />}
 
       <Card aria-labelledby="india-catalogue-title">
@@ -212,7 +226,9 @@ export function CatalogueBrowser() {
                   Missing coverage: {catalogue.missingSegments.join(', ')}.
                 </Alert>
               )}
-              {rejectedMaster ? (
+              {catalogue.status === 'loading' ? (
+                <CatalogueSkeleton />
+              ) : rejectedMaster ? (
                 <Alert severity="error">{t('india.masterRejected')}</Alert>
               ) : catalogue.items.length === 0 ? (
                 <CatalogueEmpty configured />
