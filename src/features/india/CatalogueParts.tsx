@@ -11,41 +11,34 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { useTranslation } from 'react-i18next';
-import { Badge, Button, Card, EmptyState, Skeleton, SkeletonText } from '@/ui';
+import { Badge, Button, EmptyState, Skeleton, SkeletonText } from '@/ui';
 import type { IndiaContract, IndiaProvider } from './contracts';
+import { formatStrike, trimDecimal } from './format';
 
-export function ProviderStatusCard({ provider }: { provider: IndiaProvider }) {
+/** Provider internals; shown inside the collapsible technical section only. */
+export function ProviderDetails({ provider }: { provider: IndiaProvider }) {
   const { t } = useTranslation();
   return (
-    <Card aria-labelledby="india-provider-title">
-      <Stack spacing={1.5}>
-        <Stack
-          direction="row"
-          spacing={1}
-          useFlexGap
-          sx={{ flexWrap: 'wrap', alignItems: 'center' }}
-        >
-          <Typography component="h2" id="india-provider-title" variant="h6">
-            {t('india.provider')}
-          </Typography>
-          <Badge>{provider.configured ? t('india.configured') : t('india.notConfigured')}</Badge>
-          <Badge>{t('india.readOnly')}</Badge>
-          <Badge>{t('india.entitlement')}</Badge>
-        </Stack>
-        <Typography color="text.secondary" variant="body2">
-          {provider.tokenLifecycle}
-        </Typography>
-        <Typography color="text.secondary" variant="body2">
-          {t('india.quota')}: {t('india.perSecond', { count: provider.requestsPerSecond })} ·{' '}
-          {t('india.perDay', { count: provider.requestsPerDay })}
-        </Typography>
-        {provider.warnings.map((warning) => (
-          <Alert key={warning} severity="warning" variant="outlined">
-            {warning}
-          </Alert>
-        ))}
+    <Stack spacing={1.5}>
+      <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
+        <Badge>{provider.configured ? t('india.configured') : t('india.notConfigured')}</Badge>
+        <Badge>{t('india.readOnly')}</Badge>
+        <Badge>{t('india.entitlement')}</Badge>
       </Stack>
-    </Card>
+      <MetaLine label={t('india.host')} value={provider.host} />
+      <Typography color="text.secondary" variant="body2">
+        {provider.tokenLifecycle}
+      </Typography>
+      <Typography color="text.secondary" variant="body2">
+        {t('india.quota')}: {t('india.perSecond', { count: provider.requestsPerSecond })} ·{' '}
+        {t('india.perDay', { count: provider.requestsPerDay })}
+      </Typography>
+      {provider.warnings.map((warning) => (
+        <Alert key={warning} severity="warning" variant="outlined">
+          {warning}
+        </Alert>
+      ))}
+    </Stack>
   );
 }
 
@@ -59,54 +52,83 @@ export function CatalogueSkeleton() {
   );
 }
 
+type ExchangeValue = 'ALL' | 'NSE' | 'BSE';
+type KindValue = 'ALL' | 'future' | 'call' | 'put';
+
+/**
+ * Filters only offer choices the loaded scope can satisfy. A scoped catalogue
+ * holds no expired rows, so the expired switch is disabled rather than silently empty.
+ */
 export function ToggleRow({
   exchange,
   kind,
   includeExpired,
+  exchanges,
+  kinds,
+  scoped,
   onExchange,
   onKind,
   onExpired,
 }: {
-  exchange: 'ALL' | 'NSE' | 'BSE';
-  kind: 'ALL' | 'future' | 'call' | 'put';
+  exchange: ExchangeValue;
+  kind: KindValue;
   includeExpired: boolean;
-  onExchange: (value: 'ALL' | 'NSE' | 'BSE') => void;
-  onKind: (value: 'ALL' | 'future' | 'call' | 'put') => void;
+  exchanges: ('NSE' | 'BSE')[];
+  kinds: ('future' | 'call' | 'put')[];
+  scoped: boolean;
+  onExchange: (value: ExchangeValue) => void;
+  onKind: (value: KindValue) => void;
   onExpired: () => void;
 }) {
   const { t } = useTranslation();
+  const kindLabels = { future: t('india.futures'), call: t('india.calls'), put: t('india.puts') };
   return (
     <Stack direction="row" spacing={1.5} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
-      <ToggleButtonGroup
-        aria-label={t('india.exchange')}
-        exclusive
-        size="small"
-        value={exchange}
-        onChange={(_, value: 'ALL' | 'NSE' | 'BSE' | null) => value && onExchange(value)}
-      >
-        <ToggleButton value="ALL">{t('india.all')}</ToggleButton>
-        <ToggleButton value="NSE">NSE</ToggleButton>
-        <ToggleButton value="BSE">BSE</ToggleButton>
-      </ToggleButtonGroup>
-      <ToggleButtonGroup
-        aria-label={t('india.kind')}
-        exclusive
-        size="small"
-        value={kind}
-        onChange={(_, value: 'ALL' | 'future' | 'call' | 'put' | null) => value && onKind(value)}
-      >
-        <ToggleButton value="ALL">{t('india.all')}</ToggleButton>
-        <ToggleButton value="future">{t('india.futures')}</ToggleButton>
-        <ToggleButton value="call">{t('india.calls')}</ToggleButton>
-        <ToggleButton value="put">{t('india.puts')}</ToggleButton>
-      </ToggleButtonGroup>
+      {exchanges.length > 1 && (
+        <ToggleButtonGroup
+          aria-label={t('india.exchange')}
+          exclusive
+          size="small"
+          value={exchange}
+          onChange={(_, value: ExchangeValue | null) => value && onExchange(value)}
+        >
+          <ToggleButton value="ALL">{t('india.all')}</ToggleButton>
+          {exchanges.map((item) => (
+            <ToggleButton key={item} value={item}>
+              {item}
+            </ToggleButton>
+          ))}
+        </ToggleButtonGroup>
+      )}
+      {kinds.length > 1 && (
+        <ToggleButtonGroup
+          aria-label={t('india.kind')}
+          exclusive
+          size="small"
+          value={kind}
+          onChange={(_, value: KindValue | null) => value && onKind(value)}
+        >
+          <ToggleButton value="ALL">{t('india.all')}</ToggleButton>
+          {kinds.map((item) => (
+            <ToggleButton key={item} value={item}>
+              {kindLabels[item]}
+            </ToggleButton>
+          ))}
+        </ToggleButtonGroup>
+      )}
       <Button
         aria-pressed={includeExpired}
+        disabled={scoped}
         variant={includeExpired ? 'primary' : 'secondary'}
         onClick={onExpired}
       >
         {t('india.includeExpired')}
       </Button>
+      {scoped && (
+        <Typography color="text.secondary" variant="caption">
+          {t('india.expiredNotLoaded')}
+        </Typography>
+      )}
     </Stack>
   );
 }
@@ -141,10 +163,10 @@ export function ContractTable({ items }: { items: IndiaContract[] }) {
               </TableCell>
               <TableCell>{item.exchange}</TableCell>
               <TableCell sx={{ textTransform: 'capitalize' }}>{item.kind}</TableCell>
-              <TableCell align="right">{item.strike ?? '—'}</TableCell>
+              <TableCell align="right">{formatStrike(item.strike)}</TableCell>
               <TableCell>{item.expiryDate}</TableCell>
               <TableCell align="right">{item.lotSize}</TableCell>
-              <TableCell align="right">{item.tickSize}</TableCell>
+              <TableCell align="right">{trimDecimal(item.tickSize)}</TableCell>
               <TableCell>
                 <Stack spacing={0.5}>
                   <span>

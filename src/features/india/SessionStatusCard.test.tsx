@@ -7,7 +7,7 @@ import { IndiaFoCatalogueScreen } from './IndiaFoCatalogueScreen';
 import { SessionStatusCard } from './SessionStatusCard';
 import { indiaSessionsSchema, type IndiaSessions } from './sessions';
 
-vi.mock('./api', () => ({ indiaApi: { sessions: vi.fn() } }));
+vi.mock('./api', () => ({ indiaApi: { sessions: vi.fn(), referenceMetadata: vi.fn() } }));
 vi.mock('./CatalogueBrowser', () => ({ CatalogueBrowser: () => <div>Catalogue</div> }));
 
 const response: IndiaSessions = {
@@ -33,7 +33,10 @@ const response: IndiaSessions = {
   ],
 };
 
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(indiaApi.referenceMetadata).mockReturnValue(new Promise(() => {}));
+});
 
 it('explains a missing backend route without treating it as a market closure', async () => {
   vi.mocked(indiaApi.sessions).mockRejectedValue(new ApiError(404, 'Not Found'));

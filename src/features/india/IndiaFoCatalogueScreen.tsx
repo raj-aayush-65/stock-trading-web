@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/ui';
 import { CatalogueBrowser } from './CatalogueBrowser';
+import { ReferenceMetadataCard } from './ReferenceMetadataCard';
 import { SessionStatusCard } from './SessionStatusCard';
 
 export function IndiaFoCatalogueScreen() {
@@ -16,6 +17,7 @@ export function IndiaFoCatalogueScreen() {
         <Badge>{t('india.readOnly')}</Badge>
       </section>
       <SessionStatusCard />
+      <ReferenceMetadataCard />
       <CatalogueBrowser />
     </div>
   );

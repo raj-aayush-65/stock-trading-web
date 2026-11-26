@@ -6,17 +6,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Badge, Button, Card, Input } from '@/ui';
 import { indiaApi } from './api';
-import { CatalogueDiagnostics } from './CatalogueDiagnostics';
-import {
-  CatalogueEmpty,
-  CatalogueSkeleton,
-  ContractTable,
-  DividerLine,
-  MetaLine,
-  ProviderStatusCard,
-  ToggleRow,
-} from './CatalogueParts';
-import { formatIndiaTimestamp, pageCount } from './format';
+import { CatalogueEmpty, CatalogueSkeleton, ContractTable, ToggleRow } from './CatalogueParts';
+import { CoveragePanel } from './CoveragePanel';
+import { pageCount } from './format';
+import { StatusStrip } from './StatusStrip';
+import { TechnicalDetails } from './TechnicalDetails';
 import { useCatalogueRefresh } from './useCatalogueRefresh';
 
 type Exchange = 'ALL' | 'NSE' | 'BSE';
@@ -76,6 +70,18 @@ export function CatalogueBrowser() {
     catalogue?.isRefreshing === true,
     catalogue?.refreshState?.jobId,
   );
+  const scope = catalogue?.scope ?? [];
+  const scoped = scope.length > 0;
+  const exchanges = scoped
+    ? (['NSE', 'BSE'] as const).filter((code) =>
+        scope.some((entry) => entry.startsWith(`${code}:`)),
+      )
+    : (['NSE', 'BSE'] as const);
+  const kinds = scoped
+    ? (['future', 'call', 'put'] as const).filter(
+        (code) => (catalogue?.countsByKind[code] ?? 0) > 0,
+      )
+    : (['future', 'call', 'put'] as const);
   const rejectedMaster = Boolean(
     catalogue &&
     catalogue.quarantined.length > 0 &&
@@ -83,19 +89,20 @@ export function CatalogueBrowser() {
   );
   const loading = providerQuery.isLoading || catalogueQuery.isLoading;
   const error = providerQuery.error ?? catalogueQuery.error;
+  const serverState = error ? 'error' : providerQuery.isSuccess && catalogue ? 'ok' : 'checking';
   const pages = catalogue ? pageCount(catalogue.total, catalogue.pageSize) : 1;
 
   return (
     <Stack spacing={2.5}>
       <Alert severity="info">
-        {t('india.scopeNotice', { scope: catalogue?.scope?.join(', ') || 'NSE:NIFTY' })}
+        {t('india.scopeNotice', { scope: (scoped ? scope : ['NSE:NIFTY']).join(', ') })}
       </Alert>
+      <StatusStrip serverState={serverState} provider={providerQuery.data} catalogue={catalogue} />
       {refreshState && (
         <Typography role="status">
           {t(`india.refresh_${refreshState.phase}`)} {refreshState.message}
         </Typography>
       )}
-      {providerQuery.data && <ProviderStatusCard provider={providerQuery.data} />}
 
       <Card aria-labelledby="india-catalogue-title">
         <Stack spacing={2}>
@@ -138,6 +145,9 @@ export function CatalogueBrowser() {
             exchange={exchange}
             kind={kind}
             includeExpired={includeExpired}
+            exchanges={[...exchanges]}
+            kinds={[...kinds]}
+            scoped={scoped}
             onExchange={(value) => {
               setExchange(value);
               setPage(1);
@@ -212,20 +222,13 @@ export function CatalogueBrowser() {
 
           {!loading && !error && catalogue && catalogue.status !== 'unavailable' && (
             <>
-              <Stack direction="row" spacing={2} useFlexGap sx={{ flexWrap: 'wrap' }}>
-                <MetaLine label={t('india.source')} value={catalogue.sourceUrl} />
-                <MetaLine
-                  label={t('india.retrieved')}
-                  value={formatIndiaTimestamp(catalogue.retrievedAt)}
-                />
-                <MetaLine label={t('india.version')} value={catalogue.version} />
-              </Stack>
               {catalogue.staleReason && <Alert severity="warning">{catalogue.staleReason}</Alert>}
               {catalogue.missingSegments.length > 0 && (
                 <Alert severity="warning">
-                  Missing coverage: {catalogue.missingSegments.join(', ')}.
+                  {t('india.missingCoverage', { items: catalogue.missingSegments.join(', ') })}
                 </Alert>
               )}
+              <CoveragePanel catalogue={catalogue} />
               {catalogue.status === 'loading' ? (
                 <CatalogueSkeleton />
               ) : rejectedMaster ? (
@@ -259,26 +262,9 @@ export function CatalogueBrowser() {
                   </Button>
                 </Stack>
               )}
-              {catalogue.warnings.length > 0 && (
-                <>
-                  <DividerLine />
-                  <Typography component="h3" variant="subtitle2">
-                    {t('india.warnings')}
-                  </Typography>
-                  <ul>
-                    {catalogue.warnings.map((warning) => (
-                      <li key={warning}>
-                        <Typography color="text.secondary" variant="body2">
-                          {warning}
-                        </Typography>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
             </>
           )}
-          {catalogue && <CatalogueDiagnostics catalogue={catalogue} />}
+          <TechnicalDetails provider={providerQuery.data} catalogue={catalogue} />
         </Stack>
       </Card>
     </Stack>

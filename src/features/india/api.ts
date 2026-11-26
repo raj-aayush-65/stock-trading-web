@@ -4,6 +4,7 @@ import { refreshStateSchema } from './refresh';
 import { indiaCatalogueSchema, indiaProviderSchema } from './contracts';
 import type { IndiaCatalogue, IndiaProvider } from './contracts';
 import { indiaSessionsSchema, type IndiaSessions } from './sessions';
+import { referenceMetadataSchema, type ReferenceMetadata } from './referenceMetadata';
 
 export interface CatalogueFilters {
   query?: string;
@@ -34,6 +35,9 @@ export const indiaApi = {
   },
   refreshEvents(signal: AbortSignal) {
     return apiStream('/api/v1/india/fo/catalogue/events', refreshStateSchema, signal);
+  },
+  referenceMetadata(): Promise<ReferenceMetadata> {
+    return apiRequest('/api/v1/india/fo/reference-metadata', referenceMetadataSchema);
   },
   sessions(): Promise<IndiaSessions> {
     return apiRequest('/api/v1/india/fo/sessions', indiaSessionsSchema);

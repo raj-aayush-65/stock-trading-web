@@ -12,3 +12,4 @@ export * from './badge';
 export * from './empty-state';
 export * from './icon-button';
 export * from './app-loading';
+export * from './collapsible';

@@ -37,6 +37,7 @@ const contractSchema = z.object({
   strike: z.string().nullable().optional(),
   lotSize: z.number(),
   tickSize: z.string(),
+  tickSizeUnit: z.literal('unverified').optional(),
   multiplier: z.string(),
   currency: z.literal('INR'),
   settlement: z.enum(['cash', 'physical', 'unknown']),
@@ -69,6 +70,19 @@ const quarantinedSchema = z.object({
   tradingSymbol: z.string().nullable().optional(),
 });
 
+const coverageSchema = z.object({
+  schemaVersion: z.literal('india-coverage-v1'),
+  state: z.enum(['complete', 'partial', 'unknown']),
+  loadedContracts: z.number(),
+  rejectedRows: z.number(),
+  truncated: z.boolean(),
+  scopeMissing: z.array(z.string()),
+  reasons: z.array(
+    z.object({ code: z.string(), count: z.number(), meaning: z.string(), action: z.string() }),
+  ),
+  summary: z.string(),
+});
+
 export const indiaCatalogueSchema = z.object({
   schemaVersion: z.literal('india-catalogue-v1'),
   status: z.enum(['complete', 'partial', 'stale', 'unavailable', 'loading']),
@@ -95,8 +109,10 @@ export const indiaCatalogueSchema = z.object({
   warnings: z.array(z.string()),
   unavailableReason: z.string().nullable().optional(),
   staleReason: z.string().nullable().optional(),
+  coverage: coverageSchema.nullable().optional(),
 });
 
 export type IndiaProvider = z.infer<typeof indiaProviderSchema>;
 export type IndiaCatalogue = z.infer<typeof indiaCatalogueSchema>;
 export type IndiaContract = z.infer<typeof contractSchema>;
+export type IndiaCoverage = z.infer<typeof coverageSchema>;
