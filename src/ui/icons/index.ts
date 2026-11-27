@@ -15,3 +15,4 @@ export { default as ExpandMoreIcon } from '@mui/icons-material/ExpandMoreRounded
 export { default as CheckStatusIcon } from '@mui/icons-material/CheckCircleOutlineRounded';
 export { default as WarningStatusIcon } from '@mui/icons-material/WarningAmberRounded';
 export { default as InfoStatusIcon } from '@mui/icons-material/InfoOutlined';
+export { default as ProfileIcon } from '@mui/icons-material/PersonOutlineRounded';

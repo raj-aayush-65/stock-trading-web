@@ -156,7 +156,9 @@ it('shows configuration guidance when neither token nor saved list is available'
   );
   renderWithApp(<CatalogueBrowser />);
   expect(await screen.findByText('Connect the read-only data provider')).toBeInTheDocument();
-  expect(screen.getByText(/No provider token is set on the server/)).toBeInTheDocument();
+  expect(
+    screen.getByText('Add an INDstocks token in Profile to download data.'),
+  ).toBeInTheDocument();
 });
 
 it('reads a saved list even when a provider token is no longer set', async () => {

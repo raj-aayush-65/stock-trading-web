@@ -5,6 +5,7 @@ import {
   ChatIcon,
   DerivativesIcon,
   OverviewIcon,
+  ProfileIcon,
   ScannerIcon,
   SearchIcon,
   WatchlistIcon,
@@ -25,6 +26,7 @@ export function AppLayout() {
     { to: '/watchlists', label: t('market.watchlistsNav'), icon: WatchlistIcon },
     { to: '/scanner', label: t('scanner.nav'), icon: ScannerIcon },
     { to: '/india/fo', label: t('india.nav'), icon: DerivativesIcon },
+    { to: '/profile', label: 'Profile', icon: ProfileIcon },
   ];
 
   return (

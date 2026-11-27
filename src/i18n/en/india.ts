@@ -27,7 +27,7 @@ export const india = {
   server_error_hint: 'Our server did not answer. Please try again shortly.',
   providerAccess: 'Data provider access',
   access_checking: 'Checking provider settings…',
-  access_noToken: 'No provider token is set on the server, so we cannot download data.',
+  access_noToken: 'Add an INDstocks token in Profile to download data.',
   access_tokenOnly: 'A token is set. We have not used it yet, so access is unconfirmed.',
   access_ok: '{{what}}: worked at {{time}}.',
   access_failed: '{{what}}: failed at {{time}}. {{reason}}',
@@ -102,8 +102,7 @@ export const india = {
   emptyBody: 'Try a different symbol or contract type. An empty result is a valid answer.',
   unavailableTitle: 'The contract list is not available',
   unconfiguredTitle: 'Connect the read-only data provider',
-  unconfiguredBody:
-    'Set INDSTOCKS_ACCESS_TOKEN only in the server’s private settings, then refresh. We never show sample or made-up contracts.',
+  unconfiguredBody: 'Add an INDstocks token in Profile, then refresh.',
   errorTitle: 'We could not load the contract list',
   stale: 'Out of date',
   partial: 'Incomplete',
@@ -208,8 +207,7 @@ export const india = {
   chainNoExpiries: 'No expiries to show yet',
   chainNoExpiriesBody: 'Load the contract list first. Expiries come from that list.',
   chainNeedsToken: 'Prices need the data provider',
-  chainNeedsTokenBody:
-    'No provider token is set on the server, so prices cannot be loaded. Nothing made-up is shown.',
+  chainNeedsTokenBody: 'Add an INDstocks token in Profile to load prices.',
   chainExpiry: 'Expiry',
   chainStrikes: 'Strikes around the current price',
   chainStrikeChoice: '±{{count}}',

@@ -1,3 +1,4 @@
+import { ProfileScreen } from '@/features/profile/ProfileScreen';
 import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '@/features/auth/AuthContext';
@@ -34,6 +35,7 @@ export function App() {
           <Route element={<RequireAuth />}>
             <Route element={<AppLayout />}>
               <Route path="/" element={<DashboardScreen />} />
+              <Route path="/profile" element={<ProfileScreen />} />
               <Route path="/chat" element={<ChatScreen />} />
               <Route path="/market" element={<MarketSearchScreen />} />
               <Route path="/market/:symbol" element={<InstrumentDetailScreen />} />
