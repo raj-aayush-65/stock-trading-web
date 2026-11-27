@@ -5,6 +5,7 @@ import Stack from '@mui/material/Stack';
 import { useApiForm } from '@/lib/forms/useApiForm';
 import { Badge, Button, Card, Form, FormTextField } from '@/ui';
 import { alpacaSchema, profileApi, tokenSchema, type ProviderKey } from './contracts';
+import { UsRiskSettingsCard } from './UsRiskSettingsCard';
 import { useProviderKeys } from './useProviderKeys';
 
 export function ProfileScreen() {
@@ -46,9 +47,10 @@ export function ProfileScreen() {
       <div className="workspace-heading">
         <div>
           <h1>Profile</h1>
-          <p className="muted">Manage your market data keys.</p>
+          <p className="muted">Manage your market data keys and trade planning limits.</p>
         </div>
       </div>
+      <UsRiskSettingsCard />
       {error && (
         <Alert
           severity="error"

@@ -3,6 +3,22 @@ import { provenanceSchema } from '@/features/market/contracts';
 
 const conditionSchema = z.object({ name: z.string(), met: z.boolean(), detail: z.string() });
 const scenarioSchema = z.object({ label: z.string(), price: z.string(), rMultiple: z.string() });
+const dollarPrice = z.string().regex(/^-?\d+(\.\d+)?$/);
+
+export const tradePlanSchema = z.object({
+  symbol: z.string(),
+  timeframe: z.literal('1day'),
+  status: z.enum(['waiting', 'triggered', 'invalidated', 'unavailable']),
+  referenceAt: z.string().datetime({ offset: true }).nullable(),
+  observationAt: z.string().datetime({ offset: true }).nullable(),
+  entryLevel: dollarPrice,
+  stopLevel: dollarPrice,
+  targets: z.array(scenarioSchema.extend({ price: dollarPrice })),
+  timeExitSessions: z.number().int().positive(),
+  exampleExitDate: z.string().date().nullable(),
+  reason: z.string(),
+  provenance: provenanceSchema.nullable(),
+});
 
 export const setupSchema = z.object({
   strategy: z.enum(['trend_pullback', 'breakout', 'confirmed_recovery']),

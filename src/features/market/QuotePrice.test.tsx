@@ -31,7 +31,7 @@ it('preserves unknown source time and shows retrieval separately', () => {
   });
   render(<ProvenanceBadge provenance={provenance} />);
   expect(screen.getByText(/price time unknown/)).toBeInTheDocument();
-  expect(screen.getByText(/We fetched this/)).toBeInTheDocument();
+  expect(screen.getByText(/^Fetched /)).toBeInTheDocument();
   expect(screen.getByText('Real-time feed')).toBeInTheDocument();
   expect(screen.queryByText('Live')).not.toBeInTheDocument();
 });

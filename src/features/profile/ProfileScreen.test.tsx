@@ -2,6 +2,12 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { ProfileScreen } from './ProfileScreen';
 import { profileApi, type ProviderKey } from './contracts';
+import { usRiskApi } from './usRiskContracts';
+
+vi.mock('./usRiskContracts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./usRiskContracts')>()),
+  usRiskApi: { read: vi.fn() },
+}));
 
 vi.mock('./contracts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./contracts')>();
@@ -29,11 +35,13 @@ const second: ProviderKey = { id: 'second', provider: 'alpaca', label: 'Second',
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(profileApi.list).mockResolvedValue([token, first, second]);
+  vi.mocked(usRiskApi.read).mockResolvedValue(null);
 });
 
 it('replaces the token and clears the input after saving', async () => {
   vi.mocked(profileApi.replaceToken).mockResolvedValue(token);
   render(<ProfileScreen />);
+  expect(screen.getByRole('heading', { name: 'US trade planning limits' })).toBeInTheDocument();
   const field = await screen.findByLabelText('Access token');
   fireEvent.change(field, { target: { value: 'synthetic-token' } });
   fireEvent.click(screen.getByRole('button', { name: 'Replace token' }));

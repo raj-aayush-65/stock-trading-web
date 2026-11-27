@@ -19,6 +19,7 @@ import { ApiError } from '@/lib/apiClient';
 import { useToast } from '@/lib/toast/useToast';
 import { ProvenanceBadge } from '@/features/market/ProvenanceBadge';
 import { scannerApi } from './api';
+import { TradePlanPanel } from './TradePlanPanel';
 import type { RankedSetup } from './types';
 
 /** Scanner screen: start/poll a scan, view the shortlist and qualifying setups. */
@@ -142,7 +143,8 @@ export function ScannerScreen() {
                 </Typography>
                 {job.setups.map((ranked) => (
                   <SetupCard
-                    key={ranked.symbol}
+                    key={`${job.id}-${ranked.symbol}`}
+                    scanId={job.id}
                     ranked={ranked}
                     benchmark={job.benchmark}
                     onOpen={(s) => navigate(`/market/${s}`)}
@@ -243,10 +245,12 @@ export function ScannerScreen() {
 
 function SetupCard({
   ranked,
+  scanId,
   benchmark,
   onOpen,
 }: {
   ranked: RankedSetup;
+  scanId: string;
   benchmark: string;
   onOpen: (symbol: string) => void;
 }) {
@@ -318,6 +322,7 @@ function SetupCard({
             ))}
           </Stack>
         </Collapsible>
+        <TradePlanPanel scanId={scanId} rank={ranked.rank} />
       </Stack>
     </Card>
   );

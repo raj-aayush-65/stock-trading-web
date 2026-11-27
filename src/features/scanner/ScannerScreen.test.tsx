@@ -7,7 +7,13 @@ import { scanJobSchema } from './contracts';
 import type { ScanJob } from './types';
 
 vi.mock('./api', () => ({
-  scannerApi: { universe: vi.fn(), latest: vi.fn(), startScan: vi.fn(), get: vi.fn() },
+  scannerApi: {
+    universe: vi.fn(),
+    latest: vi.fn(),
+    startScan: vi.fn(),
+    get: vi.fn(),
+    plan: vi.fn(),
+  },
 }));
 
 const provenance = {
@@ -154,6 +160,35 @@ it('presents setups with invalidation, scenarios, provenance and missing inputs'
   expect(screen.getByText('Delayed')).toBeInTheDocument(); // freshness is shown, never "live"
   expect(screen.getByText(/survivorship bias/)).toBeInTheDocument();
   expect(screen.getByRole('table')).toBeInTheDocument(); // shortlist
+});
+
+it('opens the daily plan on demand and shows the entry status and hypothetical exits', async () => {
+  vi.mocked(scannerApi.latest).mockResolvedValue(job());
+  vi.mocked(scannerApi.plan).mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({
+    symbol: 'AAA',
+    timeframe: '1day',
+    status: 'triggered',
+    referenceAt: '2026-11-25T05:00:00Z',
+    observationAt: '2026-11-27T05:00:00Z',
+    entryLevel: '139.80',
+    stopLevel: '136.60',
+    targets: setup.scenarioLevels,
+    timeExitSessions: 4,
+    exampleExitDate: '2026-12-03',
+    reason: 'A later daily price closed above the entry level.',
+    provenance: null,
+  });
+  renderWithApp(<ScannerScreen />);
+  const check = await screen.findByRole('button', { name: 'Check daily entry and exit plan' });
+  expect(scannerApi.plan).not.toHaveBeenCalled();
+  await userEvent.click(check);
+  expect(await screen.findByText(/Could not load the plan/)).toBeInTheDocument();
+  await userEvent.click(check);
+  expect(await screen.findByText('Entry condition met')).toBeInTheDocument();
+  expect(screen.getByText(/Planned stop.*136.60/)).toBeInTheDocument();
+  expect(screen.getByText(/Example targets.*143.00/)).toBeInTheDocument();
+  expect(screen.getByText(/fourth trading session.*2026-12-03/)).toBeInTheDocument();
+  expect(scannerApi.plan).toHaveBeenCalledWith('j1', 1);
 });
 
 it.each([

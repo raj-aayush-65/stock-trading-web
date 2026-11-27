@@ -1,5 +1,5 @@
 import { apiRequest } from '@/lib/apiClient';
-import { scanJobSchema, universeInfoSchema } from './contracts';
+import { scanJobSchema, tradePlanSchema, universeInfoSchema } from './contracts';
 import type { ScanJob, UniverseInfo } from './types';
 
 export const scannerApi = {
@@ -14,5 +14,11 @@ export const scannerApi = {
   },
   get(id: string): Promise<ScanJob> {
     return apiRequest(`/api/v1/scanner/scans/${encodeURIComponent(id)}`, scanJobSchema);
+  },
+  plan(id: string, rank: number) {
+    return apiRequest(
+      `/api/v1/scanner/scans/${encodeURIComponent(id)}/plans/${rank}`,
+      tradePlanSchema,
+    );
   },
 };
