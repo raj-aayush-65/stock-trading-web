@@ -68,7 +68,7 @@ export function FilingsPanel({ symbol }: { symbol: string }) {
               {filings.data.filings.map((filing) => (
                 <ListItem key={filing.accessionNumber} disableGutters>
                   <ListItemText
-                    primary={`${filing.form} · ${filing.description}`}
+                    primary={`${filing.form} · ${filing.reportsResults ? 'Reported results · ' : ''}${filing.description}`}
                     secondary={
                       <>
                         {filing.filingDate

@@ -43,3 +43,27 @@ it('records the exited shares and shows the returned journal result', async () =
     }),
   );
 });
+
+it('opens a source-linked trade form using the original scanner levels', async () => {
+  vi.mocked(journalApi.recent).mockClear();
+  renderWithApp(
+    <TradeJournal
+      source={{
+        scanId: 'scan-one',
+        rank: 1,
+        symbol: 'SPY',
+        entry: '100',
+        stop: '95',
+        targets: ['109'],
+      }}
+    />,
+  );
+  await userEvent.click(
+    screen.getByRole('button', { name: 'Record actual trade from this setup' }),
+  );
+  expect(
+    await screen.findByText(/SPY.*Original entry trigger.*100.*Planned stop.*95/),
+  ).toBeInTheDocument();
+  expect(screen.getByLabelText(/Target from the scanner plan/)).toHaveTextContent('109');
+  expect(journalApi.recent).not.toHaveBeenCalled();
+});

@@ -6,6 +6,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { ApiError } from '@/lib/apiClient';
 import { Button, Card, Skeleton } from '@/ui';
+import { AutoExitControl } from './AutoExitControl';
 import { PositionExitCheck } from './PositionExitCheck';
 import { paperApi, type PaperPosition } from './contracts';
 
@@ -34,6 +35,7 @@ export function PaperPortfolio() {
     queryKey: [...queryKey, offset],
     queryFn: ({ signal }) => paperApi.read(signal, offset),
     enabled: open,
+    refetchInterval: open ? 60_000 : false,
     retry: false,
   });
   const buy = useMutation({
@@ -85,8 +87,8 @@ export function PaperPortfolio() {
           ) : (
             <>
               <Typography variant="body2">
-                Simulated fills use the prices you enter. The portfolio uses your current Profile
-                capital budget as starting cash.
+                Enter your own simulated fills or use an eligible scanner quote. The portfolio uses
+                your current Profile capital budget as starting cash.
               </Typography>
               {portfolio.data.availableCash === null ? (
                 <Alert severity="info">
@@ -163,6 +165,18 @@ function Position({ position }: { position: PaperPosition }) {
         {' · '}Stop {usd.format(Number(position.stopPrice))} · Target{' '}
         {usd.format(Number(position.targetPrice))}
       </Typography>
+      {position.entryQuoteAt && (
+        <Typography variant="caption" color="text.secondary">
+          Entry based on an Alpaca IEX ask observed at{' '}
+          {new Date(position.entryQuoteAt).toLocaleString()}.
+        </Typography>
+      )}
+      {position.exitTrigger && position.exitQuoteAt && (
+        <Typography variant="body2">
+          Automatic {position.exitTrigger} exit at the sampled bid on{' '}
+          {new Date(position.exitQuoteAt).toLocaleString()}.
+        </Typography>
+      )}
       {position.closedAt ? (
         <Typography variant="body2">
           Closed at {usd.format(Number(position.exitPrice))} · Net P&amp;L{' '}
@@ -200,6 +214,9 @@ function Position({ position }: { position: PaperPosition }) {
           {close.isError && <MutationError error={close.error} />}
           <PositionExitCheck id={position.id} />
         </Stack>
+      )}
+      {!position.closedAt && (
+        <AutoExitControl id={position.id} enabled={position.autoExit === true} />
       )}
     </Stack>
   );

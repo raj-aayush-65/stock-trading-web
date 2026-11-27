@@ -16,9 +16,12 @@ const tradeFields = z.object({
 const record = tradeFields.extend({
   id: z.string(),
   recordedAt: z.string().datetime({ offset: true }),
+  planScanId: z.string().nullish(),
+  planRank: z.number().int().positive().nullish(),
+  planEntry: price.nullish(),
   netPnl: z.string().regex(/^-?\d+\.\d{2}$/),
 });
-export type JournalDraft = z.infer<typeof tradeFields>;
+export type JournalDraft = z.infer<typeof tradeFields> & { planScanId?: string; planRank?: number };
 const endpoint = '/api/v1/us-journal';
 
 export const journalApi = {

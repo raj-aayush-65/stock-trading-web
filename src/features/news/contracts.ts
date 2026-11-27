@@ -6,6 +6,7 @@ const filingSchema = z.object({
   reportDate: z.string().nullable().optional(),
   form: z.string(),
   description: z.string(),
+  reportsResults: z.boolean().optional(),
   documentUrl: z.string().url(),
   source: z.string(),
 });

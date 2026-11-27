@@ -70,6 +70,54 @@ export const tradePlanSchema = z.object({
     .nullish(),
 });
 
+export const brokerCheckSchema = z.object({
+  status: z.enum(['ready', 'credentials_required', 'access_unavailable', 'unavailable']),
+  retrievedAt: observationTime,
+  rows: z.array(
+    z.object({
+      symbol: z.string(),
+      scanRank: z.number().int().positive(),
+      status: z.enum(['tradable', 'restricted', 'not_found', 'ambiguous', 'unverified']),
+      instrument: z
+        .object({
+          tradeStatus: z.string(),
+          tradable: z.boolean(),
+          fractional: z.boolean(),
+          extendedHours: z.boolean(),
+          extendedFractional: z.boolean(),
+        })
+        .nullable(),
+    }),
+  ),
+});
+
+export const spreadCheckSchema = z.object({
+  marketOpen: z.boolean(),
+  rows: z.array(
+    z.object({
+      symbol: z.string(),
+      scanRank: z.number().int().positive(),
+      averageTradedValue: dollarPrice.nullable(),
+      spreadBps: dollarPrice.nullable(),
+      observedAt: observationTime,
+    }),
+  ),
+});
+
+export const replayStudySchema = z.object({
+  scannedSnapshots: z.number().int().nonnegative(),
+  matches: z.array(
+    z.object({
+      symbol: z.string(),
+      scanId: z.string(),
+      scanAt: z.string().datetime({ offset: true }),
+      status: z.enum(['closed', 'pending', 'unavailable', 'ambiguous', 'skipped']),
+      reason: z.string(),
+      replay: replayResultSchema.nullable(),
+    }),
+  ),
+});
+
 export const scanHistorySchema = z.array(
   z.object({
     id: z.string(),

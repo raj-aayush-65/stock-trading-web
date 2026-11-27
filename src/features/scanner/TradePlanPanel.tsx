@@ -3,6 +3,7 @@ import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { Button, Skeleton } from '@/ui';
+import { ScanPaperEntry } from '@/features/usPaper/ScanPaperEntry';
 import { ProvenanceBadge } from '@/features/market/ProvenanceBadge';
 import { scannerApi } from './api';
 import { PositionSizePreview } from './PositionSizePreview';
@@ -57,7 +58,14 @@ export function TradePlanPanel({ scanId, rank }: { scanId: string; rank: number 
         <Alert severity="error">Could not load the plan. Try again or run a new scan.</Alert>
       ) : plan ? (
         <>
-          {plan.sessionEntry && <SessionEntryDetails plan={plan} entry={plan.sessionEntry} />}
+          {plan.sessionEntry && (
+            <SessionEntryDetails
+              plan={plan}
+              entry={plan.sessionEntry}
+              scanId={scanId}
+              rank={rank}
+            />
+          )}
           <Typography component="h3" variant="subtitle2">
             Daily setup and replay
           </Typography>
@@ -112,7 +120,11 @@ export function TradePlanPanel({ scanId, rank }: { scanId: string; rank: number 
 function SessionEntryDetails({
   plan,
   entry,
+  scanId,
+  rank,
 }: {
+  scanId: string;
+  rank: number;
   plan: TradePlan;
   entry: NonNullable<TradePlan['sessionEntry']>;
 }) {
@@ -158,6 +170,9 @@ function SessionEntryDetails({
       )}
       {entry.status === 'in_range' && (
         <PositionSizePreview entry={entry.maximumEntry} stop={plan.stopLevel} />
+      )}
+      {entry.quoteCheck?.status === 'in_range' && (
+        <ScanPaperEntry scanId={scanId} rank={rank} maximumPrice={entry.maximumEntry} />
       )}
       {entry.provenance && <ProvenanceBadge provenance={entry.provenance} />}
     </Stack>

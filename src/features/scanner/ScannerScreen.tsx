@@ -18,12 +18,16 @@ import Typography from '@mui/material/Typography';
 import { Badge, Button, Card, Collapsible, EmptyState, Skeleton } from '@/ui';
 import { ApiError } from '@/lib/apiClient';
 import { useToast } from '@/lib/toast/useToast';
+import { PriceAlerts } from '@/features/usAlerts/PriceAlerts';
 import { TradeJournal } from '@/features/usJournal/TradeJournal';
 import { PaperPortfolio } from '@/features/usPaper/PaperPortfolio';
 import { ProvenanceBadge } from '@/features/market/ProvenanceBadge';
 import { scannerApi } from './api';
+import { BrokerEligibilityPanel } from './BrokerEligibilityPanel';
 import { ScanHistory } from './ScanHistory';
+import { ReplayStudyPanel } from './ReplayStudyPanel';
 import { TradePlanPanel } from './TradePlanPanel';
+import { SpreadPanel } from './SpreadPanel';
 import type { RankedSetup } from './types';
 
 /** Scanner screen: start/poll a scan, view the shortlist and qualifying setups. */
@@ -122,6 +126,8 @@ export function ScannerScreen() {
         </Alert>
       )}
       <ScanHistory selected={selected} onSelect={setSelected} />
+      <ReplayStudyPanel />
+      <PriceAlerts />
       <PaperPortfolio />
       <TradeJournal />
       {selected && archived.isLoading && <Skeleton height={120} aria-label="Loading saved scan" />}
@@ -164,6 +170,8 @@ export function ScannerScreen() {
                 <Typography component="h2" variant="h6">
                   {t('scanner.setupsTitle', { count: job.setups.length })}
                 </Typography>
+                <BrokerEligibilityPanel scanId={job.id} />
+                <SpreadPanel scanId={job.id} />
                 {job.setups.map((ranked) => (
                   <SetupCard
                     key={`${job.id}-${ranked.symbol}`}
@@ -346,6 +354,18 @@ function SetupCard({
           </Stack>
         </Collapsible>
         <TradePlanPanel scanId={scanId} rank={ranked.rank} />
+        {ranked.setup.scenarioLevels.length > 0 && (
+          <TradeJournal
+            source={{
+              scanId,
+              rank: ranked.rank,
+              symbol: ranked.symbol,
+              entry: ranked.setup.entryLevel,
+              stop: ranked.setup.invalidationLevel,
+              targets: ranked.setup.scenarioLevels.map(({ price }) => price),
+            }}
+          />
+        )}
       </Stack>
     </Card>
   );

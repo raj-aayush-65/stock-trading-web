@@ -114,3 +114,12 @@ it('shows headlines only when a news provider is configured', async () => {
   );
   expect(screen.queryByText(/No news provider is configured/)).not.toBeInTheDocument();
 });
+
+it('labels a filed results announcement when the SEC item is present', async () => {
+  vi.mocked(newsApi.filings).mockResolvedValue({
+    ...base,
+    filings: [{ ...filing(), reportsResults: true }],
+  });
+  renderWithApp(<FilingsPanel symbol="AAPL" />);
+  expect(await screen.findByText(/8-K · Reported results/)).toBeInTheDocument();
+});
