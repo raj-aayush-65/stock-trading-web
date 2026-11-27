@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { renderWithApp } from '@/test/renderWithApp';
 import { ScannerScreen } from './ScannerScreen';
 import { scannerApi } from './api';
-import { scanJobSchema } from './contracts';
+import { scanJobSchema, tradePlanSchema } from './contracts';
 import type { ScanJob } from './types';
 
 vi.mock('./api', () => ({
@@ -164,20 +164,49 @@ it('presents setups with invalidation, scenarios, provenance and missing inputs'
 
 it('opens the daily plan on demand and shows the entry status and hypothetical exits', async () => {
   vi.mocked(scannerApi.latest).mockResolvedValue(job());
-  vi.mocked(scannerApi.plan).mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({
-    symbol: 'AAA',
-    timeframe: '1day',
-    status: 'triggered',
-    referenceAt: '2026-11-25T05:00:00Z',
-    observationAt: '2026-11-27T05:00:00Z',
-    entryLevel: '139.80',
-    stopLevel: '136.60',
-    targets: setup.scenarioLevels,
-    timeExitSessions: 4,
-    exampleExitDate: '2026-12-03',
-    reason: 'A later daily price closed above the entry level.',
-    provenance: null,
-  });
+  vi.mocked(scannerApi.plan)
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValueOnce(
+      tradePlanSchema.parse({
+        symbol: 'AAA',
+        timeframe: '1day',
+        status: 'triggered',
+        referenceAt: '2026-11-25T05:00:00Z',
+        observationAt: '2026-11-27T05:00:00Z',
+        entryLevel: '139.80',
+        stopLevel: '136.60',
+        targets: [
+          ...setup.scenarioLevels,
+          { label: 'Second example', price: '146.20', rMultiple: '2' },
+        ],
+        timeExitSessions: 4,
+        exampleExitDate: '2026-12-03',
+        reason: 'A later daily price closed above the entry level.',
+        provenance: null,
+        replay: [
+          {
+            target: '143.00',
+            outcome: 'stop',
+            entryAt: '2026-11-30T05:00:00Z',
+            entryPrice: '140.00',
+            outcomeAt: '2026-12-01T05:00:00Z',
+            exitPrice: '135.00',
+            grossPerShare: '-5.00',
+            reason: 'The price opened at or below the stop.',
+          },
+          {
+            target: '146.20',
+            outcome: 'ambiguous',
+            entryAt: '2026-11-30T05:00:00Z',
+            entryPrice: '140.00',
+            outcomeAt: '2026-12-01T05:00:00Z',
+            exitPrice: null,
+            grossPerShare: null,
+            reason: 'Both levels were touched.',
+          },
+        ],
+      }),
+    );
   renderWithApp(<ScannerScreen />);
   const check = await screen.findByRole('button', { name: 'Check daily entry and exit plan' });
   expect(scannerApi.plan).not.toHaveBeenCalled();
@@ -188,6 +217,11 @@ it('opens the daily plan on demand and shows the entry status and hypothetical e
   expect(screen.getByText(/Planned stop.*136.60/)).toBeInTheDocument();
   expect(screen.getByText(/Example targets.*143.00/)).toBeInTheDocument();
   expect(screen.getByText(/fourth trading session.*2026-12-03/)).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Historical replay' })).toBeInTheDocument();
+  expect(screen.getByText(/Simulated exit \$135\.00/)).toBeInTheDocument();
+  expect(screen.getByText(/Gross result -\$5\.00 per share/)).toBeInTheDocument();
+  expect(screen.getByText(/Exit order unknown/)).toBeInTheDocument();
+  expect(screen.getAllByText(/Gross result/)).toHaveLength(1);
   expect(scannerApi.plan).toHaveBeenCalledWith('j1', 1);
 });
 

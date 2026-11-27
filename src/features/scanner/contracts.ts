@@ -4,6 +4,28 @@ import { provenanceSchema } from '@/features/market/contracts';
 const conditionSchema = z.object({ name: z.string(), met: z.boolean(), detail: z.string() });
 const scenarioSchema = z.object({ label: z.string(), price: z.string(), rMultiple: z.string() });
 const dollarPrice = z.string().regex(/^-?\d+(\.\d+)?$/);
+const observationTime = z.string().datetime({ offset: true }).nullable();
+
+const replayResultSchema = z.object({
+  target: dollarPrice,
+  outcome: z.enum([
+    'waiting_for_open',
+    'open',
+    'skipped',
+    'stop',
+    'target',
+    'time_exit',
+    'ambiguous',
+  ]),
+  entryAt: observationTime,
+  entryPrice: dollarPrice.nullable(),
+  outcomeAt: observationTime,
+  exitPrice: dollarPrice.nullable(),
+  grossPerShare: dollarPrice.nullable(),
+  reason: z.string(),
+});
+
+export type ReplayResult = z.infer<typeof replayResultSchema>;
 
 export const tradePlanSchema = z.object({
   symbol: z.string(),
@@ -18,6 +40,7 @@ export const tradePlanSchema = z.object({
   exampleExitDate: z.string().date().nullable(),
   reason: z.string(),
   provenance: provenanceSchema.nullable(),
+  replay: z.array(replayResultSchema).optional(),
 });
 
 export const setupSchema = z.object({

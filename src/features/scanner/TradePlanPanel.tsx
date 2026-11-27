@@ -5,6 +5,7 @@ import Typography from '@mui/material/Typography';
 import { Button, Skeleton } from '@/ui';
 import { ProvenanceBadge } from '@/features/market/ProvenanceBadge';
 import { scannerApi } from './api';
+import type { ReplayResult } from './contracts';
 
 const labels = {
   waiting: 'Waiting for a daily close',
@@ -16,6 +17,15 @@ const tradingDate = new Intl.DateTimeFormat('en-US', {
   dateStyle: 'medium',
   timeZone: 'America/New_York',
 });
+const outcomes: Record<ReplayResult['outcome'], string> = {
+  waiting_for_open: 'Waiting for the next completed day',
+  open: 'Still open in the replay',
+  skipped: 'Skipped entry',
+  stop: 'Stop reached',
+  target: 'Target reached',
+  time_exit: 'Time exit',
+  ambiguous: 'Exit order unknown',
+};
 
 export function TradePlanPanel({ scanId, rank }: { scanId: string; rank: number }) {
   const query = useQuery({
@@ -62,14 +72,59 @@ export function TradePlanPanel({ scanId, rank }: { scanId: string; rank: number 
             Actual fills, fees and gaps can change the outcome.
           </Typography>
           {plan.provenance && <ProvenanceBadge provenance={plan.provenance} />}
+          {!!plan.replay?.length && (
+            <Stack spacing={1}>
+              <Typography component="h3" variant="subtitle2">
+                Historical replay
+              </Typography>
+              <Typography variant="body2">
+                Each target is a separate simulation. Entry uses the data feed’s next daily opening
+                price. Results exclude fees, spread and slippage. Daily prices may include extended
+                hours.
+              </Typography>
+              {plan.replay.map((replay, index) => (
+                <ReplayOutcome key={`${replay.target}-${index}`} replay={replay} />
+              ))}
+            </Stack>
+          )}
         </>
       ) : null}
     </Stack>
   );
 }
 
-function formatPrice(price: string) {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(
-    Number(price),
+function ReplayOutcome({ replay }: { replay: ReplayResult }) {
+  return (
+    <Alert severity={replay.outcome === 'ambiguous' ? 'warning' : 'info'}>
+      <Typography variant="body2" sx={{ fontWeight: 600 }}>
+        {formatPrice(replay.target)} target · {outcomes[replay.outcome]}
+      </Typography>
+      <Typography variant="body2">{replay.reason}</Typography>
+      {replay.entryAt && replay.entryPrice && (
+        <Typography variant="body2">
+          Simulated entry {formatPrice(replay.entryPrice)} on{' '}
+          {tradingDate.format(new Date(replay.entryAt))} (New York date)
+        </Typography>
+      )}
+      {replay.outcomeAt && (
+        <Typography variant="body2">
+          {replay.exitPrice ? `Simulated exit ${formatPrice(replay.exitPrice)}` : 'Outcome'} on{' '}
+          {tradingDate.format(new Date(replay.outcomeAt))} (New York date)
+        </Typography>
+      )}
+      {replay.grossPerShare !== null && (
+        <Typography variant="body2">
+          Gross result {formatPrice(replay.grossPerShare)} per share
+        </Typography>
+      )}
+    </Alert>
   );
+}
+
+function formatPrice(price: string) {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    maximumFractionDigits: 8,
+  }).format(Number(price));
 }
