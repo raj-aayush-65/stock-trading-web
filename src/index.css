@@ -144,6 +144,10 @@ p {
   gap: var(--space-xl);
   animation: reveal 300ms ease-out;
 }
+.india-fo-workspace {
+  /* Wide tables scroll inside their containers instead of sizing the page grid. */
+  grid-template-columns: minmax(0, 1fr);
+}
 .workspace-heading,
 .workspace-footer,
 .panel-heading {

@@ -11,7 +11,7 @@ export function IndiaFoCatalogueScreen() {
   const { t } = useTranslation();
   const [prices, setPrices] = useState<PriceFreshness>({ state: 'none' });
   return (
-    <div className="workspace">
+    <div className="workspace india-fo-workspace">
       <section className="workspace-heading">
         <div>
           <p className="eyebrow">{t('india.eyebrow')}</p>
