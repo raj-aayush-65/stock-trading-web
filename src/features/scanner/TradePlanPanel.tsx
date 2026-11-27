@@ -5,6 +5,7 @@ import Typography from '@mui/material/Typography';
 import { Button, Skeleton } from '@/ui';
 import { ProvenanceBadge } from '@/features/market/ProvenanceBadge';
 import { scannerApi } from './api';
+import { PositionSizePreview } from './PositionSizePreview';
 import type { z } from 'zod';
 import type { ReplayResult, tradePlanSchema } from './contracts';
 
@@ -138,6 +139,9 @@ function SessionEntryDetails({
         Use the current ask to check entry. A limit can go unfilled, and an opening gap can cause an
         exit below the stop. Recheck before acting.
       </Typography>
+      {entry.status === 'in_range' && (
+        <PositionSizePreview entry={entry.maximumEntry} stop={plan.stopLevel} />
+      )}
       {entry.provenance && <ProvenanceBadge provenance={entry.provenance} />}
     </Stack>
   );
