@@ -98,9 +98,19 @@ it('shows headlines only when a news provider is configured', async () => {
     ...news,
     configured: true,
     provider: 'x',
-    items: [{ headline: 'Apple does a thing', source: 'Wire', publishedAt: null }],
+    items: [
+      {
+        headline: 'Apple does a thing',
+        source: 'Wire',
+        publishedAt: null,
+        url: 'https://example.invalid/apple',
+      },
+    ],
   });
   renderWithApp(<FilingsPanel symbol="AAPL" />);
-  expect(await screen.findByText('Apple does a thing')).toBeInTheDocument();
+  expect(await screen.findByRole('link', { name: 'Apple does a thing' })).toHaveAttribute(
+    'href',
+    'https://example.invalid/apple',
+  );
   expect(screen.queryByText(/No news provider is configured/)).not.toBeInTheDocument();
 });

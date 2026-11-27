@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -17,8 +18,11 @@ import Typography from '@mui/material/Typography';
 import { Badge, Button, Card, Collapsible, EmptyState, Skeleton } from '@/ui';
 import { ApiError } from '@/lib/apiClient';
 import { useToast } from '@/lib/toast/useToast';
+import { TradeJournal } from '@/features/usJournal/TradeJournal';
+import { PaperPortfolio } from '@/features/usPaper/PaperPortfolio';
 import { ProvenanceBadge } from '@/features/market/ProvenanceBadge';
 import { scannerApi } from './api';
+import { ScanHistory } from './ScanHistory';
 import { TradePlanPanel } from './TradePlanPanel';
 import type { RankedSetup } from './types';
 
@@ -28,6 +32,12 @@ export function ScannerScreen() {
   const toast = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [selected, setSelected] = useState<string | null>(null);
+  const archived = useQuery({
+    queryKey: ['scanner', 'saved', selected],
+    queryFn: () => scannerApi.get(selected ?? ''),
+    enabled: selected !== null,
+  });
 
   const universe = useQuery({
     queryKey: ['scanner', 'universe'],
@@ -41,6 +51,7 @@ export function ScannerScreen() {
   const start = useMutation({
     mutationFn: () => scannerApi.startScan(),
     onSuccess: () => {
+      setSelected(null);
       toast.info(t('scanner.started'));
       void queryClient.invalidateQueries({ queryKey: ['scanner', 'latest'] });
     },
@@ -48,8 +59,8 @@ export function ScannerScreen() {
       toast.error(error instanceof ApiError ? error.message : t('scanner.genericError')),
   });
 
-  const job = latest.data;
-  const running = job?.status === 'running';
+  const job = selected ? archived.data : latest.data;
+  const running = latest.data?.status === 'running';
 
   return (
     <div className="workspace">
@@ -110,8 +121,20 @@ export function ScannerScreen() {
           {t('scanner.latestError')}
         </Alert>
       )}
+      <ScanHistory selected={selected} onSelect={setSelected} />
+      <PaperPortfolio />
+      <TradeJournal />
+      {selected && archived.isLoading && <Skeleton height={120} aria-label="Loading saved scan" />}
+      {selected && archived.isError && (
+        <Alert
+          severity="error"
+          action={<Button onClick={() => void archived.refetch()}>Retry</Button>}
+        >
+          Could not load this saved scan.
+        </Alert>
+      )}
       {/* Progress / results */}
-      {running && job && (
+      {job?.status === 'running' && (
         <Card>
           <Stack spacing={1}>
             <Typography variant="body2">

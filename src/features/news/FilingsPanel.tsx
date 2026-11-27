@@ -106,11 +106,41 @@ export function FilingsPanel({ symbol }: { symbol: string }) {
             {t('filings.newsUnconfigured')}
           </Typography>
         ) : null}
+        {news.isPending && <Skeleton height={50} aria-label="Loading headlines" />}
+        {news.isError && (
+          <Alert
+            severity="warning"
+            action={<Button onClick={() => void news.refetch()}>Retry</Button>}
+          >
+            Could not load headlines from your news feed.
+          </Alert>
+        )}
+        {news.data?.configured && news.data.items.length === 0 && (
+          <Typography variant="body2">
+            No matching headlines were returned for the past week.
+          </Typography>
+        )}
         {news.data?.configured && news.data.items.length > 0 ? (
           <List disablePadding aria-label={t('filings.newsTitle')}>
-            {news.data.items.map((item) => (
-              <ListItem key={item.headline} disableGutters>
-                <ListItemText primary={item.headline} secondary={item.source} />
+            {news.data.items.map((item, index) => (
+              <ListItem key={item.headline + index} disableGutters>
+                <ListItemText
+                  primary={
+                    item.url?.startsWith('https://') ? (
+                      <Link href={item.url} target="_blank" rel="noopener noreferrer">
+                        {item.headline}
+                      </Link>
+                    ) : (
+                      item.headline
+                    )
+                  }
+                  secondary={[
+                    item.source,
+                    item.publishedAt && new Date(item.publishedAt).toLocaleString(),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                />
               </ListItem>
             ))}
           </List>

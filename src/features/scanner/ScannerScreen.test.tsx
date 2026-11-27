@@ -12,6 +12,7 @@ vi.mock('./api', () => ({
     latest: vi.fn(),
     startScan: vi.fn(),
     get: vi.fn(),
+    history: vi.fn(),
     plan: vi.fn(),
   },
 }));
@@ -290,4 +291,27 @@ it('blocks starting another scan when latest status cannot be loaded', async () 
   expect(screen.getByRole('button', { name: 'Run scan' })).toBeDisabled();
   await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Run scan' })).toBeEnabled());
+});
+
+it('opens a saved scan and returns to the latest scanner results', async () => {
+  vi.mocked(scannerApi.history).mockResolvedValue([
+    { id: 'older', startedAt: '2026-11-08T15:00:00Z', status: 'failed', matches: 0 },
+  ]);
+  vi.mocked(scannerApi.get).mockResolvedValue(
+    job({
+      id: 'older',
+      status: 'failed',
+      error: 'Historical provider error.',
+      shortlist: [],
+      setups: [],
+    }),
+  );
+  renderWithApp(<ScannerScreen />);
+  expect(scannerApi.history).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByRole('button', { name: 'Show saved scans' }));
+  await userEvent.click(await screen.findByRole('button', { name: /ET · Failed/ }));
+  expect(await screen.findByText('Historical provider error.')).toBeInTheDocument();
+  expect(scannerApi.get).toHaveBeenCalledWith('older');
+  await userEvent.click(screen.getByRole('button', { name: 'Return to latest scan' }));
+  expect(screen.queryByText('Historical provider error.')).toBeNull();
 });

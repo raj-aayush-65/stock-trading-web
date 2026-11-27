@@ -6,6 +6,7 @@ import { Button, Skeleton } from '@/ui';
 import { ProvenanceBadge } from '@/features/market/ProvenanceBadge';
 import { scannerApi } from './api';
 import { PositionSizePreview } from './PositionSizePreview';
+import { ReplayCostPanel } from './ReplayCostPanel';
 import type { z } from 'zod';
 import type { ReplayResult, tradePlanSchema } from './contracts';
 
@@ -99,6 +100,7 @@ export function TradePlanPanel({ scanId, rank }: { scanId: string; rank: number 
               {plan.replay.map((replay, index) => (
                 <ReplayOutcome key={`${replay.target}-${index}`} replay={replay} />
               ))}
+              <ReplayCostPanel outcomes={plan.replay} />
             </Stack>
           )}
         </>
@@ -139,6 +141,21 @@ function SessionEntryDetails({
         Use the current ask to check entry. A limit can go unfilled, and an opening gap can cause an
         exit below the stop. Recheck before acting.
       </Typography>
+      {entry.quoteCheck && (
+        <Alert severity={entry.quoteCheck.status === 'in_range' ? 'info' : 'warning'}>
+          <Typography variant="body2">{entry.quoteCheck.reason}</Typography>
+          {entry.quoteCheck.bid &&
+            entry.quoteCheck.ask &&
+            entry.quoteCheck.spread &&
+            entry.quoteCheck.observedAt && (
+              <Typography variant="body2">
+                Bid {formatPrice(entry.quoteCheck.bid)} · Ask {formatPrice(entry.quoteCheck.ask)} ·
+                Spread {formatPrice(entry.quoteCheck.spread)} ·{' '}
+                {easternTime.format(new Date(entry.quoteCheck.observedAt))} ET
+              </Typography>
+            )}
+        </Alert>
+      )}
       {entry.status === 'in_range' && (
         <PositionSizePreview entry={entry.maximumEntry} stop={plan.stopLevel} />
       )}

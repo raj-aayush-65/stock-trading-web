@@ -55,10 +55,29 @@ export const tradePlanSchema = z.object({
       maximumEntry: dollarPrice,
       observedClose: dollarPrice.nullable(),
       closedAt: observationTime,
+      quoteCheck: z
+        .object({
+          status: z.enum(['in_range', 'below_range', 'above_range', 'unavailable']),
+          reason: z.string(),
+          observedAt: observationTime,
+          bid: dollarPrice.nullable(),
+          ask: dollarPrice.nullable(),
+          spread: dollarPrice.nullable(),
+        })
+        .nullish(),
       provenance: provenanceSchema.nullable(),
     })
     .nullish(),
 });
+
+export const scanHistorySchema = z.array(
+  z.object({
+    id: z.string(),
+    startedAt: z.string().datetime({ offset: true }),
+    status: z.enum(['completed', 'failed']),
+    matches: z.number().int().nonnegative(),
+  }),
+);
 
 export const setupSchema = z.object({
   strategy: z.enum(['trend_pullback', 'breakout', 'confirmed_recovery']),
