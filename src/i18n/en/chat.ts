@@ -1,20 +1,20 @@
 export const chat = {
   nav: 'Ask AI',
-  includeFilings: 'Include SEC filing references',
+  includeFilings: 'Add links to company reports',
   filingsHint:
-    'Adds recent SEC filing dates, forms and source links. Document contents are not read. Requires SEC configuration on the server.',
-  includeIndicators: 'Include daily technical indicators',
+    'Adds report dates, types and links from the US market regulator. Open a link to read the report.',
+  includeIndicators: 'Add numbers calculated from past prices',
   indicatorHint:
-    'Adds RSI, moving averages, MACD, ATR and Bollinger Bands from daily candles. The newest candle is omitted; missing history and data warnings stay visible.',
-  quoteSymbol: 'Attach quote for symbol (optional)',
+    'Adds measures of price trends and swings. The newest daily price bar is left out.',
+  quoteSymbol: 'Add a price for a stock or ETF (optional)',
   invalidSymbol: 'Use a US ticker with letters, numbers, a dot or a hyphen.',
-  quoteSnapshot: 'Attached quote evidence',
+  quoteSnapshot: 'Attached price details',
   quoteHint:
     'Choose a quote or a scan per message. Quotes reuse the shared provider cache and may be delayed. Daily indicators are optional; no news is fetched.',
   attachScan: 'Attach my latest completed scan',
   attachScanHint:
     'Uses your existing scanner results without starting a scan. Data may be partial or old; no live quotes or news are fetched.',
-  snapshot: 'Attached scanner evidence',
+  snapshot: 'Attached scan results',
   historyTitle: 'Saved conversations',
   newConversation: 'New conversation',
   historyError: 'Could not refresh saved conversations. Any displayed history may be outdated.',
@@ -33,12 +33,13 @@ export const chat = {
     'Research support only. The assistant explains sourced reasoning and never guarantees returns or gives financial advice.',
   beta: 'Preview',
   conversation: 'Conversation',
-  emptyTitle: 'Start a research conversation',
-  emptyBody:
-    'Ask about a US stock or ETF, or attach a completed scan to discuss its sourced rule matches. Replies use your configured AI provider.',
+  emptyTitle: 'Ask a question about a stock or ETF',
+  emptyBody: 'Ask a question, or add your last scan and ask why something matched the rules.',
   inputLabel: 'Message',
-  placeholder: 'e.g. What should I watch for before a swing trade in a liquid US ETF?',
+  placeholder: 'e.g. What does the recent price tell me?',
   send: 'Send',
+  endedEarly:
+    'This reply ended early. Send "Please continue where you stopped" to pick up from here.',
   viaProvider: 'via {{provider}}',
   noProvider:
     'No AI provider is configured yet. Add a provider API key on the server to enable chat.',

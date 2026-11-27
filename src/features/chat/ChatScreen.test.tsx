@@ -84,7 +84,7 @@ it('validates a quote symbol and sends normalized evidence requests', async () =
     })(),
   );
   setup();
-  const symbol = screen.getByRole('textbox', { name: 'Attach quote for symbol (optional)' });
+  const symbol = screen.getByRole('textbox', { name: 'Add a price for a stock or ETF (optional)' });
   await userEvent.type(symbol, 'A/B');
   await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'Explain{enter}');
   expect(chatApi.sendMessage).not.toHaveBeenCalled();
@@ -93,7 +93,7 @@ it('validates a quote symbol and sends normalized evidence requests', async () =
   await userEvent.type(symbol, ' sndk ');
   expect(screen.getByRole('checkbox', { name: 'Attach my latest completed scan' })).toBeDisabled();
   await userEvent.click(screen.getByRole('button', { name: 'Send' }));
-  await userEvent.click(await screen.findByRole('button', { name: 'Attached quote evidence' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Attached price details' }));
   expect(screen.getByText('Delayed quote, source time unknown')).toBeVisible();
   expect(chatApi.sendMessage).toHaveBeenCalledWith(
     { conversationId: null, content: 'Explain', quoteSymbol: 'SNDK' },
@@ -116,16 +116,18 @@ it('adds daily indicators only on explicit selection and resets for a new chat',
     })(),
   );
   setup();
-  const checkbox = screen.getByRole('checkbox', { name: 'Include daily technical indicators' });
+  const checkbox = screen.getByRole('checkbox', {
+    name: 'Add numbers calculated from past prices',
+  });
   expect(checkbox).not.toBeChecked();
   expect(checkbox).toBeDisabled();
   await userEvent.type(
-    screen.getByRole('textbox', { name: 'Attach quote for symbol (optional)' }),
+    screen.getByRole('textbox', { name: 'Add a price for a stock or ETF (optional)' }),
     'sndk',
   );
   await userEvent.click(checkbox);
   await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'Explain{enter}');
-  await userEvent.click(await screen.findByRole('button', { name: 'Attached quote evidence' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Attached price details' }));
   expect(screen.getByText('Daily analysis: insufficient_history')).toBeVisible();
   expect(chatApi.sendMessage).toHaveBeenCalledWith(
     { conversationId: null, content: 'Explain', quoteSymbol: 'SNDK', includeDailyIndicators: true },
@@ -148,16 +150,16 @@ it('attaches SEC references on opt-in and clears the choice for a new conversati
     })(),
   );
   setup();
-  const checkbox = screen.getByRole('checkbox', { name: 'Include SEC filing references' });
+  const checkbox = screen.getByRole('checkbox', { name: 'Add links to company reports' });
   expect(checkbox).not.toBeChecked();
   expect(checkbox).toBeDisabled();
   await userEvent.type(
-    screen.getByRole('textbox', { name: 'Attach quote for symbol (optional)' }),
+    screen.getByRole('textbox', { name: 'Add a price for a stock or ETF (optional)' }),
     'sndk',
   );
   await userEvent.click(checkbox);
   await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'Explain{enter}');
-  await userEvent.click(await screen.findByRole('button', { name: 'Attached quote evidence' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Attached price details' }));
   expect(screen.getByText('SEC metadata: 8-K, document contents not read')).toBeVisible();
   expect(chatApi.sendMessage).toHaveBeenCalledWith(
     { conversationId: null, content: 'Explain', quoteSymbol: 'SNDK', includeFilings: true },
@@ -183,8 +185,8 @@ it('attaches scanner evidence only when selected and renders the expandable snap
   expect(checkbox).not.toBeChecked();
   await userEvent.click(checkbox);
   await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'Explain{enter}');
-  expect(await screen.findByText('Attached scanner evidence')).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: 'Attached scanner evidence' }));
+  expect(await screen.findByText('Attached scan results')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Attached scan results' }));
   expect(screen.getByText('Partial coverage: 2 of 500')).toBeVisible();
   expect(chatApi.sendMessage).toHaveBeenCalledWith(
     { conversationId: null, content: 'Explain', attachLatestScan: true },

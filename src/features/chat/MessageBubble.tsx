@@ -1,3 +1,4 @@
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Accordion from '@mui/material/Accordion';
@@ -8,6 +9,9 @@ import { useTranslation } from 'react-i18next';
 import { MarkdownContent } from './MarkdownContent';
 import type { ChatMessageView } from './useChat';
 
+const EARLY_END_NOTICE =
+  '\n\n---\n\n**This reply ended early.** Send "Please continue where you stopped" to pick up from here.';
+
 /** One chat turn. User turns align right; assistant turns left with a provider tag. */
 export function MessageBubble({ message }: { message: ChatMessageView }) {
   const { t } = useTranslation();
@@ -17,6 +21,7 @@ export function MessageBubble({ message }: { message: ChatMessageView }) {
   const marker = isQuote ? quoteMarker : '\n\n--- Attached scanner snapshot ---\n';
   const split = isUser ? message.content.indexOf(marker) : -1;
   const content = split < 0 ? message.content : message.content.slice(0, split);
+  const endedEarly = !isUser && content.endsWith(EARLY_END_NOTICE);
   const evidence = split < 0 ? null : message.content.slice(split + marker.length);
   return (
     <Box
@@ -40,7 +45,14 @@ export function MessageBubble({ message }: { message: ChatMessageView }) {
             {content}
           </Typography>
         ) : (
-          <MarkdownContent source={content} />
+          <MarkdownContent
+            source={endedEarly ? content.slice(0, -EARLY_END_NOTICE.length) : content}
+          />
+        )}
+        {endedEarly && (
+          <Alert severity="warning" sx={{ mt: 1 }}>
+            {t('chat.endedEarly')}
+          </Alert>
         )}
         {message.streaming && (
           <Box component="span" aria-hidden sx={{ opacity: 0.5 }}>

@@ -102,6 +102,9 @@ export function InstrumentDetailScreen() {
             </Alert>
           ) : bars.data && bars.data.bars.length > 0 ? (
             <Box>
+              <Typography variant="body2" color="text.secondary">
+                {t('market.chartHint')}
+              </Typography>
               <PriceChart bars={bars.data.bars} />
               <Box sx={{ mt: 1 }}>
                 <ProvenanceBadge provenance={bars.data.provenance} />

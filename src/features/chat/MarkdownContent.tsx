@@ -90,7 +90,7 @@ const components: Components = {
     </TableCell>
   ),
   td: ({ children }) => (
-    <TableCell sx={{ verticalAlign: 'top', overflowWrap: 'anywhere' }}>
+    <TableCell sx={{ verticalAlign: 'top', minWidth: '7rem', overflowWrap: 'break-word' }}>
       {withBreaks(children)}
     </TableCell>
   ),

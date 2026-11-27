@@ -152,6 +152,19 @@ describe('useChat', () => {
     expect(result.current.messages).toHaveLength(1);
   });
 
+  it('reports a stream that closes without a final event and keeps the visible text', async () => {
+    sendMessage.mockReturnValue(stream([{ kind: 'chunk', text: 'Partial answer' }]));
+    const { result } = renderHook(() => useChat());
+    await act(async () => {
+      await result.current.send('Explain this stock');
+    });
+    expect(result.current.error?.code).toBe('network_error');
+    expect(result.current.messages.at(-1)).toMatchObject({
+      content: 'Partial answer',
+      streaming: false,
+    });
+  });
+
   it('reset clears state', async () => {
     sendMessage.mockReturnValue(stream([{ kind: 'done', conversationId: 'c1', provider: null }]));
     const { result } = renderHook(() => useChat());

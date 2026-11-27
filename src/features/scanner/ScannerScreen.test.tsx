@@ -139,7 +139,7 @@ it('shows determinate progress while a scan runs', async () => {
 it('presents setups with invalidation, scenarios, provenance and missing inputs', async () => {
   vi.mocked(scannerApi.latest).mockResolvedValue(job());
   renderWithApp(<ScannerScreen />);
-  expect(await screen.findByText('Qualifying setups (1)')).toBeInTheDocument();
+  expect(await screen.findByText('Matches (1)')).toBeInTheDocument();
   expect(screen.getByText('$136.60')).toBeInTheDocument(); // invalidation
   expect(screen.getByText('1R scenario level: $143.00 (1R)')).toBeInTheDocument();
   expect(screen.getByText(/Broker fees, spread and slippage/)).toBeInTheDocument();
@@ -151,7 +151,7 @@ it('presents setups with invalidation, scenarios, provenance and missing inputs'
 it('treats no qualifying setups as a valid result without loosening rules', async () => {
   vi.mocked(scannerApi.latest).mockResolvedValue(job({ setups: [], shortlist: [] }));
   renderWithApp(<ScannerScreen />);
-  expect(await screen.findByText('No setups met every rule')).toBeInTheDocument();
+  expect(await screen.findByText('Nothing met every rule')).toBeInTheDocument();
   expect(screen.queryByRole('table')).not.toBeInTheDocument();
 });
 
@@ -177,7 +177,7 @@ it('shows the dated universe and recovers from a universe request failure', asyn
   vi.mocked(scannerApi.universe).mockRejectedValueOnce(new Error('offline'));
   renderWithApp(<ScannerScreen />);
   expect(
-    await screen.findByText('Could not load the scan universe. Please retry.'),
+    await screen.findByText('Could not load the list to scan. Please try again.'),
   ).toBeInTheDocument();
   expect(screen.queryByText(/No scan universe is configured/)).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Retry' }));

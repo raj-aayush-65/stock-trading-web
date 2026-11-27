@@ -1,14 +1,14 @@
 export const scanner = {
   nav: 'Scanner',
   eyebrow: 'DAILY SCANNER',
-  title: 'Find rule-based setups',
+  title: 'Find stocks and ETFs that match the rules',
   intro:
-    'Scans your dated universe, shortlists liquid candidates by relative strength, then lists setups that meet every rule. Descriptive research only.',
+    'The scan checks a saved list of stocks and ETFs. It looks at how much they trade and how they moved compared with the market, then shows which ones meet every rule.',
   badge: 'Research only',
   genericError: 'Something went wrong. Please try again.',
-  universeTitle: 'Scan universe',
+  universeTitle: 'List of stocks and ETFs to check',
   retry: 'Retry',
-  universeError: 'Could not load the scan universe. Please retry.',
+  universeError: 'Could not load the list to scan. Please try again.',
   latestError: 'Could not load the latest scan. Retry before starting another scan.',
   universeConfigured:
     'As of {{date}} · Version {{version}} · {{stocks}} stocks · {{etfs}} ETFs · Source: {{source}}',
@@ -18,20 +18,19 @@ export const scanner = {
   running: 'Scan running',
   started: 'Scan started. Progress updates automatically.',
   progress: '{{attempted}} of {{total}} symbols processed',
-  setupsTitle: 'Qualifying setups ({{count}})',
-  noSetupsTitle: 'No setups met every rule',
-  noSetupsBody:
-    'Nothing qualified. No trade is a valid result, and rules are not loosened to produce one.',
-  entry: 'Entry level',
-  invalidation: 'Invalidation',
-  riskPerShare: 'Risk / share',
-  excess: 'Excess vs benchmark',
+  setupsTitle: 'Matches ({{count}})',
+  noSetupsTitle: 'Nothing met every rule',
+  noSetupsBody: 'The scan found zero matches using the rules shown.',
+  entry: 'Price to watch',
+  invalidation: 'Price where the idea no longer fits',
+  riskPerShare: 'Price gap per share',
+  excess: 'Price change versus the comparison',
   shortlistTitle: 'Shortlist ({{count}})',
   shortlistNote:
-    'Liquid candidates ranked by 20-bar return in excess of {{benchmark}}. An ordering, not a prediction.',
+    'These stocks and ETFs trade enough to qualify. The list ranks them by how much their price change beat {{benchmark}} over 20 price bars.',
   colSymbol: 'Symbol',
-  colExcess: 'Excess (pp)',
-  colRelVol: 'Rel. volume',
+  colExcess: 'Difference (percentage points)',
+  colRelVol: 'Trading activity versus usual',
   colSetup: 'Setup',
   noSetup: 'None',
   coverage:
@@ -40,7 +39,7 @@ export const scanner = {
 
 export const filings = {
   title: 'SEC filings',
-  intro: 'Recent filings from SEC EDGAR. Links open the original documents.',
+  intro: 'Reports filed with the US market regulator. Open a link to read the original report.',
   retry: 'Retry',
   error: 'Filings are unavailable right now.',
   notConfigured:

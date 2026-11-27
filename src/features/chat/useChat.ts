@@ -164,6 +164,9 @@ export function useChat() {
       }
 
       if (request !== generation.current) return;
+      if (!completedId && !errored) {
+        errored = { code: 'network_error', message: 'Connection interrupted.' };
+      }
       busy.current = false;
       setState((prev) => ({
         ...prev,

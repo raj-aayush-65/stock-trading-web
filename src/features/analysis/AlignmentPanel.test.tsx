@@ -50,7 +50,7 @@ it('fetches only on click, shows loading, then every sourced window', async () =
   renderWithApp(<AlignmentPanel symbol="ABC" />);
   expect(analysisApi.alignment).not.toHaveBeenCalled();
   expect(screen.getByText(/Nothing is fetched until you request it/)).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: 'Check alignment' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Compare trends' }));
   expect(
     screen.queryByText('All three trends align with the research rule'),
   ).not.toBeInTheDocument();
@@ -63,8 +63,8 @@ it('fetches only on click, shows loading, then every sourced window', async () =
   expect(screen.getByRole('heading', { name: 'Daily' })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Hourly' })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: '15-minute' })).toBeInTheDocument();
-  expect(screen.getAllByText(/Close 159/)).toHaveLength(3);
-  expect(screen.getAllByText(/Age ceiling 24 hours/)).toHaveLength(2);
+  expect(screen.getAllByText(/Closing price 159/)).toHaveLength(3);
+  expect(screen.getAllByText(/Data can be up to 24 hours old/)).toHaveLength(2);
   expect(screen.getByText('Descriptive research only.')).toBeInTheDocument();
 });
 
@@ -74,7 +74,7 @@ it('withholds old success on refetch failure and supports explicit retry', async
     .mockRejectedValueOnce(new Error('offline'))
     .mockResolvedValue(sample);
   renderWithApp(<AlignmentPanel symbol="ABC" />);
-  await userEvent.click(screen.getByRole('button', { name: 'Check alignment' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Compare trends' }));
   await screen.findByText('All three trends align with the research rule');
   await userEvent.click(screen.getByRole('button', { name: 'Check again' }));
   expect(await screen.findByText(/The trend check could not be loaded/)).toBeInTheDocument();
@@ -111,12 +111,12 @@ it('renders unavailable and warmup frames with explicit missing values', async (
     reasons: ['Overall comparison withheld.'],
   });
   renderWithApp(<AlignmentPanel symbol="ABC" />);
-  await userEvent.click(screen.getByRole('button', { name: 'Check alignment' }));
-  expect(await screen.findByText(/Overall alignment withheld/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Compare trends' }));
+  expect(await screen.findByText(/We could not compare all three trends/)).toBeInTheDocument();
   expect(screen.getByText('History unavailable')).toBeInTheDocument();
   expect(screen.getByText('More history needed')).toBeInTheDocument();
   expect(screen.getAllByText(/starts at unknown/)).toHaveLength(2);
-  expect(screen.getAllByText(/Close 159/)).toHaveLength(1);
+  expect(screen.getAllByText(/Closing price 159/)).toHaveLength(1);
 });
 
 it('does not carry another symbol result into navigation or fetch automatically', async () => {
@@ -127,7 +127,7 @@ it('does not carry another symbol result into navigation or fetch automatically'
       <AlignmentPanel symbol="ABC" />
     </QueryClientProvider>,
   );
-  await userEvent.click(screen.getByRole('button', { name: 'Check alignment' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Compare trends' }));
   await screen.findByText('The three trends do not all align');
   view.rerender(
     <QueryClientProvider client={client}>

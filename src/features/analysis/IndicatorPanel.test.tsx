@@ -58,12 +58,12 @@ it('renders warm-up and unknown observation time explicitly', async () => {
   });
   setup();
   expect(await screen.findByText('Needs 15 bars')).toBeInTheDocument();
-  expect(screen.getByText(/Last included candle starts at unknown/)).toBeInTheDocument();
+  expect(screen.getByText(/Last included candle starts at price time unknown/)).toBeInTheDocument();
 });
 it('shows blocked results without values', async () => {
   vi.mocked(analysisApi.get).mockResolvedValue({ ...sample, status: 'blocked', indicators: [] });
   setup();
-  expect(await screen.findByText(/Indicators withheld/)).toBeInTheDocument();
+  expect(await screen.findByText(/We could not use these prices/)).toBeInTheDocument();
   expect(screen.queryByText('50.00000000')).not.toBeInTheDocument();
 });
 it('retries errors rather than rendering old data as current', async () => {

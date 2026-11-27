@@ -43,6 +43,17 @@ describe('MessageBubble', () => {
     expect(container.textContent).not.toContain('**');
   });
 
+  it('shows an early-end notice even after unfinished Markdown', () => {
+    renderBubble({
+      id: '5',
+      role: 'assistant',
+      content:
+        '~~~\nSome partial text\n\n---\n\n**This reply ended early.** Send "Please continue where you stopped" to pick up from here.',
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent('This reply ended early.');
+    expect(screen.getByText('Some partial text')).toBeInTheDocument();
+  });
+
   it('hides the provider tag while streaming', () => {
     renderBubble({
       id: '3',

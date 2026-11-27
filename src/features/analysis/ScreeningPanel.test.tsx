@@ -42,8 +42,8 @@ it('fetches only on explicit submission and shows applied filters and provenance
   vi.mocked(screeningApi.get).mockResolvedValue(fixture);
   render(<ScreeningPanel symbol="ABC" />);
   expect(screeningApi.get).not.toHaveBeenCalled();
-  await userEvent.click(screen.getByRole('button', { name: 'Run daily screen' }));
-  expect(await screen.findByText(/Passes these descriptive filters/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Check these rules' }));
+  expect(await screen.findByText(/This stock or ETF meets the rules/)).toBeInTheDocument();
   expect(screen.getByText(/Applied: volume/)).toBeInTheDocument();
   expect(screen.getByText('Descriptive only.')).toBeInTheDocument();
   expect(screeningApi.get).toHaveBeenCalledWith('ABC', {
@@ -64,7 +64,7 @@ it('displays explicit failure reasons and missing values', async () => {
     reasons: ['Benchmark unavailable.'],
   });
   render(<ScreeningPanel symbol="ABC" />);
-  await userEvent.click(screen.getByRole('button', { name: 'Run daily screen' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Check these rules' }));
   expect(await screen.findByText('Benchmark unavailable.')).toBeInTheDocument();
   expect(screen.getByText('Unavailable')).toBeInTheDocument();
 });
@@ -78,12 +78,14 @@ it('shows loading and allows retry after errors', async () => {
     )
     .mockResolvedValue({ ...fixture, status: 'fails_filters' });
   render(<ScreeningPanel symbol="ABC" />);
-  await userEvent.click(screen.getByRole('button', { name: 'Run daily screen' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Check these rules' }));
   expect(screen.getByRole('button')).toBeDisabled();
   reject(new Error('offline'));
   expect(await screen.findByText('Something went wrong. Try again.')).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: 'Run daily screen' }));
-  expect(await screen.findByText('Does not pass the configured filters.')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Check these rules' }));
+  expect(
+    await screen.findByText('This stock or ETF misses at least one rule.'),
+  ).toBeInTheDocument();
 });
 it('validates bounded filter inputs and result values', () => {
   const valid = {

@@ -4,9 +4,12 @@ import { ProvenanceBadge } from './ProvenanceBadge';
 import { barSchema, provenanceSchema, quoteSchema } from './contracts';
 
 it.each([
-  ['midpoint', 'Bid/ask midpoint · not a last trade or executable price'],
-  ['close', 'Provider close price · not a bid/ask quote'],
-  ['unknown', 'Price basis unavailable'],
+  [
+    'midpoint',
+    'Halfway between the best buy and sell offers. Your order may get a different price.',
+  ],
+  ['close', 'Closing price from the data source'],
+  ['unknown', 'We do not know how this price was measured'],
 ] as const)('labels %s prices explicitly', (priceKind, label) => {
   render(<QuotePrice quote={{ symbol: 'ABC', price: '10', priceKind }} />);
   expect(screen.getByText('$10')).toBeInTheDocument();
@@ -27,8 +30,8 @@ it('preserves unknown source time and shows retrieval separately', () => {
     warnings: [],
   });
   render(<ProvenanceBadge provenance={provenance} />);
-  expect(screen.getByText(/unknown source time/)).toBeInTheDocument();
-  expect(screen.getByText(/Retrieved/)).toBeInTheDocument();
+  expect(screen.getByText(/price time unknown/)).toBeInTheDocument();
+  expect(screen.getByText(/We fetched this/)).toBeInTheDocument();
   expect(screen.getByText('Real-time feed')).toBeInTheDocument();
   expect(screen.queryByText('Live')).not.toBeInTheDocument();
 });
