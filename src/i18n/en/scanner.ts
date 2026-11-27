@@ -42,10 +42,10 @@ export const scanner = {
   timeWindow: 'This idea uses a 3 to 4 trading day window. Prices may move differently.',
   costsMissing:
     'These examples leave out broker fees, the gap between buy and sell offers, and changes in price when an order goes through.',
-  details: 'See the exact scan rules',
+  details: 'See the daily scan rules',
   shortlistTitle: 'Shortlist ({{count}})',
   shortlistNote:
-    'These stocks and ETFs trade enough to qualify. The list ranks them by how much their price change beat {{benchmark}} over 20 price bars.',
+    'These stocks and ETFs trade enough to qualify. The list ranks them by how much their price change beat {{benchmark}} over 20 trading days.',
   colSymbol: 'Symbol',
   colExcess: 'Difference (percentage points)',
   colRelVol: 'Trading activity versus usual',

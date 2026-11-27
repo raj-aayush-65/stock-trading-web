@@ -64,7 +64,7 @@ it('fetches only on click, shows loading, then every sourced window', async () =
   expect(screen.getByRole('heading', { name: 'Hourly' })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: '15-minute' })).toBeInTheDocument();
   expect(screen.getAllByText(/Closing price 159/)).toHaveLength(3);
-  expect(screen.getAllByText(/Data can be up to 24 hours old/)).toHaveLength(2);
+  expect(screen.getAllByText('60 closing prices used')).toHaveLength(3);
   expect(screen.getByText('Descriptive research only.')).toBeInTheDocument();
 });
 
@@ -115,7 +115,7 @@ it('renders unavailable and warmup frames with explicit missing values', async (
   expect(await screen.findByText(/We could not compare all three trends/)).toBeInTheDocument();
   expect(screen.getByText('History unavailable')).toBeInTheDocument();
   expect(screen.getByText('More history needed')).toBeInTheDocument();
-  expect(screen.getAllByText(/starts at unknown/)).toHaveLength(2);
+  expect(screen.getAllByText(/last price period used: unknown/)).toHaveLength(2);
   expect(screen.getAllByText(/Closing price 159/)).toHaveLength(1);
 });
 

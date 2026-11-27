@@ -44,7 +44,7 @@ it('fetches only on explicit submission and shows applied filters and provenance
   expect(screeningApi.get).not.toHaveBeenCalled();
   await userEvent.click(screen.getByRole('button', { name: 'Check these rules' }));
   expect(await screen.findByText(/This stock or ETF meets the rules/)).toBeInTheDocument();
-  expect(screen.getByText(/Applied: volume/)).toBeInTheDocument();
+  expect(screen.getByText(/Minimum daily averages/)).toBeInTheDocument();
   expect(screen.getByText('Descriptive only.')).toBeInTheDocument();
   expect(screeningApi.get).toHaveBeenCalledWith('ABC', {
     benchmark: 'SPY',
@@ -52,6 +52,16 @@ it('fetches only on explicit submission and shows applied filters and provenance
     minimumAverageTradedValue: '1000000',
     maximumAgeHours: '168',
   });
+});
+it('uses a different default for SPY and rejects a case-insensitive self comparison', async () => {
+  render(<ScreeningPanel symbol="SPY" />);
+  const comparison = screen.getByRole('textbox', { name: 'Comparison symbol' });
+  expect(comparison).toHaveValue('QQQ');
+  await userEvent.clear(comparison);
+  await userEvent.type(comparison, 'spy');
+  await userEvent.click(screen.getByRole('button', { name: 'Check these rules' }));
+  expect(await screen.findByText('Choose a symbol other than SPY.')).toBeInTheDocument();
+  expect(screeningApi.get).not.toHaveBeenCalled();
 });
 it('displays explicit failure reasons and missing values', async () => {
   vi.mocked(screeningApi.get).mockResolvedValue({

@@ -40,7 +40,6 @@ export function AlignmentPanel({ symbol }: { symbol: string }) {
             <Typography variant="caption">
               {t('alignment.evaluated', {
                 time: new Date(data.evaluatedAt).toLocaleString(),
-                version: data.version,
               })}
             </Typography>
             {data.reasons.map((reason) => (
@@ -59,7 +58,6 @@ export function AlignmentPanel({ symbol }: { symbol: string }) {
                     <Typography variant="caption">
                       {t('alignment.sample', {
                         count: frame.barsUsed,
-                        hours: frame.maximumAgeHours,
                       })}
                     </Typography>
                     <Typography variant="caption">
@@ -72,9 +70,9 @@ export function AlignmentPanel({ symbol }: { symbol: string }) {
                     {frame.close !== null && (
                       <Typography variant="body2">
                         {t('alignment.values', {
-                          close: frame.close,
-                          sma20: frame.sma20,
-                          sma50: frame.sma50,
+                          close: Number(frame.close),
+                          sma20: Number(frame.sma20),
+                          sma50: Number(frame.sma50),
                         })}
                       </Typography>
                     )}

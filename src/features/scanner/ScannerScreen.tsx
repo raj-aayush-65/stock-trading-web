@@ -306,7 +306,11 @@ function SetupCard({
         ))}
         <Collapsible id={`scanner-detail-${ranked.symbol}`} title={t('scanner.details')}>
           <Stack spacing={0.5}>
-            <Typography variant="body2">{setup.entryTrigger}</Typography>
+            <Typography variant="body2">
+              {setup.entryTrigger.startsWith('Wait for a later completed candle')
+                ? t(`scanner.watch_${setup.strategy}`, { price: setup.entryLevel })
+                : setup.entryTrigger}
+            </Typography>
             {setup.conditions.map((condition) => (
               <Typography key={condition.name} variant="caption">
                 {condition.detail}

@@ -8,15 +8,15 @@ import { Button, Card, Form, FormTextField, Skeleton } from '@/ui';
 import { useApiForm } from '@/lib/forms/useApiForm';
 import { ProvenanceBadge } from '@/features/market/ProvenanceBadge';
 import { screeningApi } from './screeningApi';
-import { screenInputSchema, type ScreenInput, type ScreenResult } from './screeningContracts';
+import { screenInputForSymbol, type ScreenInput, type ScreenResult } from './screeningContracts';
 
 export function ScreeningPanel({ symbol }: { symbol: string }) {
   const { t } = useTranslation();
   const [result, setResult] = useState<ScreenResult | null>(null);
   const form = useApiForm<ScreenInput>({
-    schema: screenInputSchema,
+    schema: screenInputForSymbol(symbol, t('market.screenSameSymbol', { symbol })),
     defaultValues: {
-      benchmark: 'SPY',
+      benchmark: symbol.toUpperCase() === 'SPY' ? 'QQQ' : 'SPY',
       minimumAverageVolume: '100000',
       minimumAverageTradedValue: '1000000',
       maximumAgeHours: '168',
@@ -81,8 +81,7 @@ export function ScreeningPanel({ symbol }: { symbol: string }) {
               {t(`market.screen_${result.status}`)}
             </Alert>
             <Typography variant="caption">
-              {result.symbol} / {result.benchmark} · {result.version} ·{' '}
-              {new Date(result.evaluatedAt).toLocaleString()}
+              {result.symbol} / {result.benchmark} · {new Date(result.evaluatedAt).toLocaleString()}
             </Typography>
             <Typography variant="caption">{t('market.screenApplied', result.filters)}</Typography>
             {result.windowStart && result.windowEnd ? (
@@ -111,7 +110,9 @@ export function ScreeningPanel({ symbol }: { symbol: string }) {
                     {t(`market.screen_${name}`)}
                   </Typography>
                   <Typography variant="h6">
-                    {result[name] ?? t('market.screenUnavailable')}
+                    {result[name] === null
+                      ? t('market.screenUnavailable')
+                      : t('market.screenMetric', { value: Number(result[name]) })}
                   </Typography>
                 </Card>
               ))}

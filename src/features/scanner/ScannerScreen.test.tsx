@@ -147,8 +147,9 @@ it('presents setups with invalidation, scenarios, provenance and missing inputs'
   ).toBeInTheDocument();
   expect(screen.getByText(/Example price \$143\.00/)).toBeInTheDocument();
   expect(screen.queryByText(/completed candle/)).not.toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: 'See the exact scan rules' }));
-  expect(screen.getByText(/completed candle/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'See the daily scan rules' }));
+  expect(screen.getAllByText(/later trading day to end above/)).toHaveLength(2);
+  expect(screen.queryByText(/completed candle/)).not.toBeInTheDocument();
   expect(screen.getByText(/leave out broker fees/)).toBeInTheDocument();
   expect(screen.getByText('Delayed')).toBeInTheDocument(); // freshness is shown, never "live"
   expect(screen.getByText(/survivorship bias/)).toBeInTheDocument();

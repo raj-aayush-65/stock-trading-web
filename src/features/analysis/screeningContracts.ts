@@ -24,6 +24,11 @@ export const screenInputSchema = z.object({
   maximumAgeHours: bound(720, 1),
 });
 export type ScreenInput = z.infer<typeof screenInputSchema>;
+export const screenInputForSymbol = (symbol: string, message: string) =>
+  screenInputSchema.refine(({ benchmark }) => benchmark.toUpperCase() !== symbol.toUpperCase(), {
+    path: ['benchmark'],
+    message,
+  });
 export const screenResponseSchema = z.object({
   symbol: z.string(),
   benchmark: z.string(),

@@ -2,8 +2,9 @@ export const market = {
   nav: 'Markets',
   screenTitle: 'Compare recent prices and trading activity',
   screenIntro:
-    'Compare a stock or ETF with a market yardstick over 20 trading days. Choose how much it needs to trade and how recent the data should be.',
+    'Compare the stock or ETF’s price change with another symbol over 20 trading days. Set the minimum trading activity and how recent the prices must be.',
   screen_benchmark: 'Comparison symbol',
+  screenSameSymbol: 'Choose a symbol other than {{symbol}}.',
   screen_minimumAverageVolume: 'Fewest shares traded per day, on average',
   screen_minimumAverageTradedValue: 'Lowest estimated amount traded per day',
   screen_maximumAgeHours: 'Maximum data age (hours)',
@@ -20,8 +21,9 @@ export const market = {
   screenUnavailable: 'Unavailable',
   screenEmpty: 'Choose filters and run the screen. No extra data is requested until then.',
   screenApplied:
-    'Applied: volume ≥ {{minimumAverageVolume}} · close × volume ≥ {{minimumAverageTradedValue}} · age ≤ {{maximumAgeHours}} hours',
-  screenWindow: 'First and last price bars: {{start}} → {{end}}',
+    'Minimum daily averages of {{minimumAverageVolume, number}} shares and {{minimumAverageTradedValue, number}} in estimated trading value. Prices must be within {{maximumAgeHours}} hours.',
+  screenMetric: '{{value, number(maximumFractionDigits: 2)}}',
+  screenWindow: 'Prices used from {{start}} through {{end}}',
   indicatorsTitle: 'What past prices show',
   indicatorsIntro: 'These numbers use past prices. Each price bar covers one {{timeframe}} period.',
   indicatorsRetry: 'Retry',
@@ -85,7 +87,7 @@ export const market = {
   sessionExtendedSource: 'Extended hours',
   sessionCoverage: 'Your broker and price feed may have different hours.',
   unknownSourceTime: 'price time unknown',
-  retrievedAt: 'We fetched this at {{time}}. Check the source time to see how old the price is.',
+  retrievedAt: 'Fetched {{time}}',
   priceKind_midpoint:
     'Halfway between the best buy and sell offers. Your order may get a different price.',
   priceKind_close: 'Closing price from the data source',
