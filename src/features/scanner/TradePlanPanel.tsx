@@ -5,10 +5,19 @@ import Typography from '@mui/material/Typography';
 import { Button, Skeleton } from '@/ui';
 import { ProvenanceBadge } from '@/features/market/ProvenanceBadge';
 import { scannerApi } from './api';
-import type { ReplayResult } from './contracts';
+import type { z } from 'zod';
+import type { ReplayResult, tradePlanSchema } from './contracts';
+
+type TradePlan = z.infer<typeof tradePlanSchema>;
+
+const easternTime = new Intl.DateTimeFormat('en-US', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone: 'America/New_York',
+});
 
 const labels = {
-  waiting: 'Waiting for a daily close',
+  waiting: 'Daily confirmation pending',
   triggered: 'Entry condition met',
   invalidated: 'Setup no longer valid',
   unavailable: 'Entry check unavailable',
@@ -38,14 +47,18 @@ export function TradePlanPanel({ scanId, rank }: { scanId: string; rank: number 
   return (
     <Stack spacing={1}>
       <Button variant="secondary" loading={query.isFetching} onClick={() => void query.refetch()}>
-        {plan ? 'Check daily plan again' : 'Check daily entry and exit plan'}
+        {plan ? 'Refresh entry and exit plan' : 'Check entry and exit plan'}
       </Button>
       {query.isFetching ? (
-        <Skeleton height={160} aria-label="Checking the daily plan" />
+        <Skeleton height={160} aria-label="Checking the entry and exit plan" />
       ) : query.isError ? (
         <Alert severity="error">Could not load the plan. Try again or run a new scan.</Alert>
       ) : plan ? (
         <>
+          {plan.sessionEntry && <SessionEntryDetails plan={plan} entry={plan.sessionEntry} />}
+          <Typography component="h3" variant="subtitle2">
+            Daily setup and replay
+          </Typography>
           <Alert severity={plan.status === 'triggered' ? 'info' : 'warning'}>
             <strong>{labels[plan.status]}</strong> · {plan.reason}
           </Alert>
@@ -89,6 +102,43 @@ export function TradePlanPanel({ scanId, rank }: { scanId: string; rank: number 
           )}
         </>
       ) : null}
+    </Stack>
+  );
+}
+
+function SessionEntryDetails({
+  plan,
+  entry,
+}: {
+  plan: TradePlan;
+  entry: NonNullable<TradePlan['sessionEntry']>;
+}) {
+  return (
+    <Stack spacing={1}>
+      <Typography component="h3" variant="subtitle2">
+        15-minute regular-session check
+      </Typography>
+      <Alert severity={entry.status === 'in_range' ? 'info' : 'warning'}>{entry.reason}</Alert>
+      {entry.closedAt && entry.observedClose && (
+        <Typography variant="body2">
+          Latest completed close {formatPrice(entry.observedClose)} at{' '}
+          {easternTime.format(new Date(entry.closedAt))} ET
+        </Typography>
+      )}
+      <Typography variant="body2">
+        Entry range above {formatPrice(plan.entryLevel)} up to {formatPrice(entry.maximumEntry)}
+      </Typography>
+      <Typography variant="body2">
+        If filled, planned stop-loss {formatPrice(plan.stopLevel)}. Example take-profit levels{' '}
+        {plan.targets.map(({ price }) => formatPrice(price)).join(' or ')}. If neither level is
+        reached, the example time exit is the regular close of the fourth trading session after
+        entry.
+      </Typography>
+      <Typography variant="caption" color="text.secondary">
+        Use the current ask to check entry. A limit can go unfilled, and an opening gap can cause an
+        exit below the stop. Recheck before acting.
+      </Typography>
+      {entry.provenance && <ProvenanceBadge provenance={entry.provenance} />}
     </Stack>
   );
 }

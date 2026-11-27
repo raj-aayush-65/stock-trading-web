@@ -182,6 +182,14 @@ it('opens the daily plan on demand and shows the entry status and hypothetical e
         timeExitSessions: 4,
         exampleExitDate: '2026-12-03',
         reason: 'A later daily price closed above the entry level.',
+        sessionEntry: {
+          status: 'above_range',
+          reason: 'Wait for a new close in range.',
+          maximumEntry: '140.60',
+          observedClose: '141.00',
+          closedAt: '2026-11-30T14:45:00Z',
+          provenance: null,
+        },
         provenance: null,
         replay: [
           {
@@ -208,12 +216,14 @@ it('opens the daily plan on demand and shows the entry status and hypothetical e
       }),
     );
   renderWithApp(<ScannerScreen />);
-  const check = await screen.findByRole('button', { name: 'Check daily entry and exit plan' });
+  const check = await screen.findByRole('button', { name: 'Check entry and exit plan' });
   expect(scannerApi.plan).not.toHaveBeenCalled();
   await userEvent.click(check);
   expect(await screen.findByText(/Could not load the plan/)).toBeInTheDocument();
   await userEvent.click(check);
   expect(await screen.findByText('Entry condition met')).toBeInTheDocument();
+  expect(screen.getByText('Wait for a new close in range.')).toBeInTheDocument();
+  expect(screen.getByText(/Entry range above .*139\.80.*140\.60/)).toBeInTheDocument();
   expect(screen.getByText(/Planned stop.*136.60/)).toBeInTheDocument();
   expect(screen.getByText(/Example targets.*143.00/)).toBeInTheDocument();
   expect(screen.getByText(/fourth trading session.*2026-12-03/)).toBeInTheDocument();

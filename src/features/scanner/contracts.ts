@@ -41,6 +41,23 @@ export const tradePlanSchema = z.object({
   reason: z.string(),
   provenance: provenanceSchema.nullable(),
   replay: z.array(replayResultSchema).optional(),
+  sessionEntry: z
+    .object({
+      status: z.enum([
+        'closed',
+        'waiting',
+        'in_range',
+        'above_range',
+        'invalidated',
+        'unavailable',
+      ]),
+      reason: z.string(),
+      maximumEntry: dollarPrice,
+      observedClose: dollarPrice.nullable(),
+      closedAt: observationTime,
+      provenance: provenanceSchema.nullable(),
+    })
+    .nullish(),
 });
 
 export const setupSchema = z.object({
