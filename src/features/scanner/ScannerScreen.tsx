@@ -14,7 +14,7 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { Badge, Button, Card, EmptyState, Skeleton } from '@/ui';
+import { Badge, Button, Card, Collapsible, EmptyState, Skeleton } from '@/ui';
 import { ApiError } from '@/lib/apiClient';
 import { useToast } from '@/lib/toast/useToast';
 import { ProvenanceBadge } from '@/features/market/ProvenanceBadge';
@@ -144,6 +144,7 @@ export function ScannerScreen() {
                   <SetupCard
                     key={ranked.symbol}
                     ranked={ranked}
+                    benchmark={job.benchmark}
                     onOpen={(s) => navigate(`/market/${s}`)}
                   />
                 ))}
@@ -201,7 +202,9 @@ export function ScannerScreen() {
                           <TableCell align="right">{row.relativeVolume ?? '—'}</TableCell>
                           <TableCell>
                             {row.setups.length > 0
-                              ? row.setups.map((s) => s.strategy.replace(/_/g, ' ')).join(', ')
+                              ? row.setups
+                                  .map((s) => t(`scanner.strategy_${s.strategy}`))
+                                  .join(', ')
                               : t('scanner.noSetup')}
                           </TableCell>
                         </TableRow>
@@ -238,7 +241,15 @@ export function ScannerScreen() {
   );
 }
 
-function SetupCard({ ranked, onOpen }: { ranked: RankedSetup; onOpen: (symbol: string) => void }) {
+function SetupCard({
+  ranked,
+  benchmark,
+  onOpen,
+}: {
+  ranked: RankedSetup;
+  benchmark: string;
+  onOpen: (symbol: string) => void;
+}) {
   const { t } = useTranslation();
   const { setup } = ranked;
   return (
@@ -250,9 +261,12 @@ function SetupCard({ ranked, onOpen }: { ranked: RankedSetup; onOpen: (symbol: s
             {ranked.symbol}
           </Link>
           <Chip size="small" variant="outlined" label={ranked.assetClass.toUpperCase()} />
-          <Chip size="small" variant="outlined" label={setup.strategy.replace(/_/g, ' ')} />
+          <Chip size="small" variant="outlined" label={t(`scanner.strategy_${setup.strategy}`)} />
         </Stack>
-        <Typography variant="body2">{setup.entryTrigger}</Typography>
+        <Typography variant="body2">{t(`scanner.why_${setup.strategy}`)}</Typography>
+        <Typography variant="body2">
+          {t(`scanner.watch_${setup.strategy}`, { price: setup.entryLevel })}
+        </Typography>
         <Box
           sx={{
             display: 'grid',
@@ -264,26 +278,42 @@ function SetupCard({ ranked, onOpen }: { ranked: RankedSetup; onOpen: (symbol: s
           <MetricCell label={t('scanner.invalidation')} value={`$${setup.invalidationLevel}`} />
           <MetricCell label={t('scanner.riskPerShare')} value={`$${setup.riskPerShare}`} />
           <MetricCell
-            label={t('scanner.excess')}
+            label={t('scanner.excess', { benchmark })}
             value={
-              ranked.excessReturnPercentagePoints ? `${ranked.excessReturnPercentagePoints}pp` : '—'
+              ranked.excessReturnPercentagePoints
+                ? t('scanner.points', { value: ranked.excessReturnPercentagePoints })
+                : '—'
             }
           />
         </Box>
         {setup.scenarioLevels.map((s) => (
           <Typography key={s.label} variant="caption" color="text.secondary">
-            {s.label}: ${s.price} ({s.rMultiple}R)
+            {t('scanner.examplePrice', { price: s.price, multiplier: s.rMultiple })}
           </Typography>
         ))}
         <Typography variant="caption" color="text.secondary">
-          {setup.holdingHorizon}
+          {setup.holdingHorizon === 'About 3-4 trading days (planning assumption, not a forecast).'
+            ? t('scanner.timeWindow')
+            : setup.holdingHorizon}
         </Typography>
         {ranked.provenance && <ProvenanceBadge provenance={ranked.provenance} />}
         {setup.missingInputs.map((m) => (
           <Typography key={m} variant="caption" color="warning.main">
-            {m}
+            {m === 'Broker fees, spread and slippage assumptions are not configured.'
+              ? t('scanner.costsMissing')
+              : m}
           </Typography>
         ))}
+        <Collapsible id={`scanner-detail-${ranked.symbol}`} title={t('scanner.details')}>
+          <Stack spacing={0.5}>
+            <Typography variant="body2">{setup.entryTrigger}</Typography>
+            {setup.conditions.map((condition) => (
+              <Typography key={condition.name} variant="caption">
+                {condition.detail}
+              </Typography>
+            ))}
+          </Stack>
+        </Collapsible>
       </Stack>
     </Card>
   );

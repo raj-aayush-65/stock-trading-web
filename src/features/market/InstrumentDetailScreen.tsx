@@ -3,6 +3,7 @@ import { IndicatorPanel } from '@/features/analysis/IndicatorPanel';
 import { AlignmentPanel } from '@/features/analysis/AlignmentPanel';
 import { ScreeningPanel } from '@/features/analysis/ScreeningPanel';
 import { FilingsPanel } from '@/features/news/FilingsPanel';
+import { UsSessionStatus } from './UsSessionStatus';
 import { QuotePrice } from './QuotePrice';
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -51,6 +52,7 @@ export function InstrumentDetailScreen() {
         <Badge>{t('market.usStocksEtfs')}</Badge>
       </section>
 
+      <UsSessionStatus />
       <Card>
         {quote.isLoading ? (
           <Skeleton height={48} />
@@ -64,7 +66,7 @@ export function InstrumentDetailScreen() {
               <QuotePrice quote={quote.data.quote} />
               <AddToWatchlist symbol={symbol} />
             </Stack>
-            <ProvenanceBadge provenance={quote.data.provenance} />
+            <ProvenanceBadge provenance={quote.data.provenance} showQuoteAge />
           </Stack>
         ) : null}
       </Card>

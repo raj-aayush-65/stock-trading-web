@@ -19,10 +19,10 @@ function prov(partial: Partial<Provenance> = {}): Provenance {
   };
 }
 
-function renderBadge(p: Provenance) {
+function renderBadge(p: Provenance, showQuoteAge = false) {
   return render(
     <I18nextProvider i18n={i18n}>
-      <ProvenanceBadge provenance={p} />
+      <ProvenanceBadge provenance={p} showQuoteAge={showQuoteAge} />
     </I18nextProvider>,
   );
 }
@@ -37,6 +37,21 @@ describe('ProvenanceBadge', () => {
   it('shows a data-warning chip when warnings are present', () => {
     renderBadge(prov({ warnings: ['Stale chain'] }));
     expect(screen.getByText('Data warning')).toBeInTheDocument();
+  });
+
+  it('uses the observation time even when the quote was just fetched', () => {
+    vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-07T15:15:00Z'));
+    try {
+      renderBadge(prov({ ingestedAt: '2026-11-07T15:15:00Z' }), true);
+      expect(screen.getByText('Price from 15 minutes ago')).toBeInTheDocument();
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('calls out a missing quote time', () => {
+    renderBadge(prov({ asOf: null }), true);
+    expect(screen.getByText('Price time unknown', { exact: true })).toBeInTheDocument();
   });
 
   it('shows no warning chip when clean', () => {

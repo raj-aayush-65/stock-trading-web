@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Badge, Button, Card } from '@/ui';
 import { TrendIcon } from '@/ui/icons';
 import { useAuth } from '@/features/auth/AuthContext';
+import { UsSessionStatus } from '@/features/market/UsSessionStatus';
 import { LatestScanCard } from './LatestScanCard';
 import { WatchlistOverview } from './WatchlistOverview';
 
@@ -29,6 +30,7 @@ export function DashboardScreen() {
           <TrendIcon fontSize="inherit" />
         </div>
       </section>
+      <UsSessionStatus />
       <div className="overview-grid">
         <Card aria-labelledby="watchlist-title">
           <div className="panel-heading">

@@ -92,7 +92,9 @@ export function WatchlistOverview() {
                     </Typography>
                   )}
                 </Stack>
-                {quote?.data ? <ProvenanceBadge provenance={quote.data.provenance} /> : null}
+                {quote?.data ? (
+                  <ProvenanceBadge provenance={quote.data.provenance} showQuoteAge />
+                ) : null}
               </Stack>
             </ListItem>
           );

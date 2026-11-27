@@ -23,15 +23,33 @@ export const scanner = {
   noSetupsBody: 'The scan found zero matches using the rules shown.',
   entry: 'Price to watch',
   invalidation: 'Price where the idea no longer fits',
-  riskPerShare: 'Price gap per share',
-  excess: 'Price change versus the comparison',
+  riskPerShare: 'Gap between those prices per share',
+  excess: 'Price change compared with {{benchmark}}',
+  points: '{{value}} percentage points',
+  strategy_trend_pullback: 'Small dip after prices rose',
+  strategy_breakout: 'Price rose above a recent high',
+  strategy_confirmed_recovery: 'Price starting to bounce back',
+  why_trend_pullback:
+    'The price dipped below a recent high, while the short-term average is still above the longer-term average.',
+  why_breakout: 'The price finished above its recent high, and more shares traded than usual.',
+  why_confirmed_recovery: 'After a recent drop, the price is showing early signs of rising again.',
+  watch_trend_pullback: 'The scan looks for a later trading day to end above ${{price}}.',
+  watch_breakout:
+    'The scan looks for the price to stay above ${{price}} at the end of a later trading day.',
+  watch_confirmed_recovery: 'The scan looks for a later trading day to end above ${{price}}.',
+  examplePrice:
+    'Example price ${{price}}. The rise from the price to watch is {{multiplier}} times the gap shown above.',
+  timeWindow: 'This idea uses a 3 to 4 trading day window. Prices may move differently.',
+  costsMissing:
+    'These examples leave out broker fees, the gap between buy and sell offers, and changes in price when an order goes through.',
+  details: 'See the exact scan rules',
   shortlistTitle: 'Shortlist ({{count}})',
   shortlistNote:
     'These stocks and ETFs trade enough to qualify. The list ranks them by how much their price change beat {{benchmark}} over 20 price bars.',
   colSymbol: 'Symbol',
   colExcess: 'Difference (percentage points)',
   colRelVol: 'Trading activity versus usual',
-  colSetup: 'Setup',
+  colSetup: 'Rule matched',
   noSetup: 'None',
   coverage:
     '{{evaluated}} evaluated · {{excluded}} excluded · {{unavailable}} unavailable · {{skipped}} not attempted (of {{total}})',

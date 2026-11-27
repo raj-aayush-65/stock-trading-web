@@ -141,11 +141,30 @@ it('presents setups with invalidation, scenarios, provenance and missing inputs'
   renderWithApp(<ScannerScreen />);
   expect(await screen.findByText('Matches (1)')).toBeInTheDocument();
   expect(screen.getByText('$136.60')).toBeInTheDocument(); // invalidation
-  expect(screen.getByText('1R scenario level: $143.00 (1R)')).toBeInTheDocument();
-  expect(screen.getByText(/Broker fees, spread and slippage/)).toBeInTheDocument();
+  expect(screen.getAllByText('Small dip after prices rose')).toHaveLength(2);
+  expect(
+    screen.getByText('The scan looks for a later trading day to end above $139.80.'),
+  ).toBeInTheDocument();
+  expect(screen.getByText(/Example price \$143\.00/)).toBeInTheDocument();
+  expect(screen.queryByText(/completed candle/)).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'See the exact scan rules' }));
+  expect(screen.getByText(/completed candle/)).toBeInTheDocument();
+  expect(screen.getByText(/leave out broker fees/)).toBeInTheDocument();
   expect(screen.getByText('Delayed')).toBeInTheDocument(); // freshness is shown, never "live"
   expect(screen.getByText(/survivorship bias/)).toBeInTheDocument();
   expect(screen.getByRole('table')).toBeInTheDocument(); // shortlist
+});
+
+it.each([
+  ['breakout', 'Price rose above a recent high', /stay above \$139\.80/],
+  ['confirmed_recovery', 'Price starting to bounce back', /end above \$139\.80/],
+])('explains the %s rule in everyday words', async (strategy, label, watch) => {
+  const result = job();
+  result.setups[0].setup.strategy = strategy as 'breakout' | 'confirmed_recovery';
+  vi.mocked(scannerApi.latest).mockResolvedValue(result);
+  renderWithApp(<ScannerScreen />);
+  expect(await screen.findByText(label)).toBeInTheDocument();
+  expect(screen.getByText(watch)).toBeInTheDocument();
 });
 
 it('treats no qualifying setups as a valid result without loosening rules', async () => {
