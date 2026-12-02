@@ -21,6 +21,17 @@ the app root. Semantic HTML page structure is allowed; hand-written SVG icons an
 native button/input replacements are rejected by ESLint outside tests. No paid
 MUI X components or external icon/font service is used.
 
+For NIFTY futures historical research, select a candle in the preview to chart
+and analyse at most the preceding 500 returned candles, including that candle.
+The chart overlays entry, stop and target references when the SMC rules return
+a setup; the analysis panel explains the gates and level calculations. These
+are snapshot references, not verified historical fills or live instructions:
+some levels may only become known after a past trigger and may already have
+been crossed. Data completeness, freshness, candle closure and accuracy are
+unverified. Option-premium analysis, other markets and position-specific exit
+guidance are not provided by this preview. Higher- and lower-timeframe labels
+are single-interval heuristics, not multi-timeframe confirmation.
+
 ---
 
 ## Project layout

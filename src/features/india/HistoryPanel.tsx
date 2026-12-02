@@ -15,10 +15,16 @@ import { Button, Collapsible, SkeletonText } from '@/ui';
 import { indiaApi } from './api';
 import { saveHistory, type HistoryRequest } from './history';
 import { formatIndiaTimestamp } from './format';
-import { SmcSetupPanel } from './SmcSetupPanel';
-import type { ChainView } from './prices';
+import { HistoryResearch } from './HistoryResearch';
+import type { ChainView, QuotesView } from './prices';
 
-export function HistoryPanel({ chain }: { chain?: ChainView }) {
+export function HistoryPanel({
+  chain,
+  future,
+}: {
+  chain?: ChainView;
+  future?: QuotesView['items'][number];
+}) {
   const [mode, setMode] = useState('current');
   const [expiry, setExpiry] = useState('');
   const [lookup, setLookup] = useState('');
@@ -37,13 +43,16 @@ export function HistoryPanel({ chain }: { chain?: ChainView }) {
   });
   const current = [
     ...new Map(
-      (chain?.rows ?? [])
-        .flatMap((row) => [row.call, row.put])
-        .filter((leg) => !!leg?.contractId)
-        .map((leg) => [
-          leg!.contractId!,
-          { contractId: leg!.contractId!, tradingSymbol: leg!.tradingSymbol },
-        ]),
+      [
+        ...(chain?.rows ?? [])
+          .flatMap((row) => [row.call, row.put])
+          .filter((leg) => !!leg?.contractId)
+          .map((leg) => ({
+            contractId: leg!.contractId!,
+            tradingSymbol: leg!.tradingSymbol,
+          })),
+        ...(future?.kind === 'future' ? [future] : []),
+      ].map((item) => [item.contractId, item]),
     ).values(),
   ];
   const options = mode === 'current' ? current : (old.data?.items ?? []);
@@ -68,7 +77,7 @@ export function HistoryPanel({ chain }: { chain?: ChainView }) {
             setId('');
           }}
         >
-          <MenuItem value="current">Options in the table above</MenuItem>
+          <MenuItem value="current">Options and future shown above</MenuItem>
           <MenuItem value="expired">Contracts that have expired</MenuItem>
         </TextField>
         {mode === 'expired' && (
@@ -237,7 +246,14 @@ export function HistoryPanel({ chain }: { chain?: ChainView }) {
             </TableContainer>
           </Stack>
         )}
-        <SmcSetupPanel history={load.isSuccess ? load.data : null} />
+        <HistoryResearch
+          key={
+            load.isSuccess
+              ? `${load.data.contract.contractId}:${load.data.interval}:${load.data.requestedStart}:${load.data.requestedEnd}:${load.data.contentHash}`
+              : 'empty'
+          }
+          history={load.isSuccess ? load.data : null}
+        />
       </Stack>
     </Collapsible>
   );

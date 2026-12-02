@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/ui';
 import { CatalogueBrowser } from './CatalogueBrowser';
+import { CashDiscovery } from './CashDiscovery';
 import { OptionChainPanel } from './OptionChainPanel';
 import { ReferenceMetadataCard } from './ReferenceMetadataCard';
 import { SessionStatusCard } from './SessionStatusCard';
@@ -21,6 +22,7 @@ export function IndiaFoCatalogueScreen() {
         <Badge>{t('india.readOnly')}</Badge>
       </section>
       <SessionStatusCard />
+      <CashDiscovery />
       <CatalogueBrowser prices={prices}>
         <OptionChainPanel onFreshness={setPrices} />
       </CatalogueBrowser>

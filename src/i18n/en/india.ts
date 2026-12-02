@@ -1,15 +1,20 @@
 export const india = {
   nav: 'India F&O',
-  eyebrow: 'India · NSE derivatives',
-  title: 'NIFTY futures and options',
+  eyebrow: 'India · NSE and BSE derivatives',
+  title: 'Indian futures and options',
   intro:
-    'Look up listed NIFTY futures and options from the provider’s contract list. A listed contract is not proof that it can be traded or that your account can see its prices.',
+    'Look up futures and options from the provider’s contract list. A listed contract is not proof that it can be traded or that your account can see its prices.',
   scopeNotice:
-    'Showing NIFTY futures and options only ({{scope}}). Other underlyings and expired contracts are not loaded.',
+    'Contract list scope: {{scope}}. Other underlyings and expired contracts are not loaded.',
+  scopeUnknown: 'not yet available',
+  scopeSelect: 'Exchange and underlying',
+  scopeApply: 'Choose contract list',
+  scopeHelp:
+    'Enter an exchange and provider underlying symbol, for example NSE:BANKNIFTY, BSE:SENSEX or NSE:RELIANCE. Refresh after choosing. Cash instruments are not available here; the price panel still shows NIFTY only.',
   addUsNote: 'US research remains available under Market, Watchlists and Scanner.',
 
   refresh_idle: 'No refresh is running.',
-  refresh_downloading: 'Downloading the NIFTY contract list…',
+  refresh_downloading: 'Downloading the contract list…',
   refresh_validating: 'Checking contract details…',
   refresh_saving: 'Saving the checked list…',
   refresh_complete: 'Refresh finished.',

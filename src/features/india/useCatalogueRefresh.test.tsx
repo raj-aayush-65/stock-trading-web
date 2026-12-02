@@ -14,14 +14,41 @@ const done: RefreshState = {
   message: null,
 };
 beforeEach(() => vi.resetAllMocks());
-function setup(running: boolean) {
+function setup(running: boolean, scope?: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const invalidate = vi.spyOn(client, 'invalidateQueries');
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  return { ...renderHook(() => useCatalogueRefresh(running), { wrapper }), invalidate };
+  return {
+    ...renderHook(() => useCatalogueRefresh(running, null, scope), { wrapper }),
+    invalidate,
+  };
 }
+it('observes refresh progress for the selected underlying', async () => {
+  vi.mocked(indiaApi.refreshEvents).mockImplementation(async function* () {
+    yield done;
+  });
+  const { result } = setup(true, 'BSE:SENSEX');
+  await waitFor(() => expect(result.current?.phase).toBe('complete'));
+  expect(indiaApi.refreshEvents).toHaveBeenCalledWith(expect.any(AbortSignal), 'BSE:SENSEX');
+});
+it('does not show an earlier underlying refresh after the selection changes', async () => {
+  vi.mocked(indiaApi.refreshEvents).mockImplementation(async function* () {
+    yield done;
+  });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
+  const { result, rerender } = renderHook(
+    ({ scope, running }) => useCatalogueRefresh(running, null, scope),
+    { wrapper, initialProps: { scope: 'NSE:BANKNIFTY', running: true } },
+  );
+  await waitFor(() => expect(result.current?.phase).toBe('complete'));
+  rerender({ scope: 'BSE:SENSEX', running: false });
+  expect(result.current).toBeNull();
+});
 it('uses SSE completion to invalidate the catalogue once without status polling', async () => {
   vi.mocked(indiaApi.refreshEvents).mockImplementation(async function* () {
     yield { ...done, phase: 'validating' };

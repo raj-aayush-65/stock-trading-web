@@ -17,6 +17,7 @@ import {
 } from './prices';
 
 export interface CatalogueFilters {
+  scope?: string;
   query?: string;
   exchange?: 'NSE' | 'BSE';
   kind?: 'future' | 'call' | 'put';
@@ -28,6 +29,7 @@ export interface CatalogueFilters {
 
 function cataloguePath(filters: CatalogueFilters): string {
   const params = new URLSearchParams();
+  if (filters.scope) params.set('scope', filters.scope);
   if (filters.query) params.set('query', filters.query);
   if (filters.exchange) params.set('exchange', filters.exchange);
   if (filters.kind) params.set('kind', filters.kind);
@@ -37,6 +39,11 @@ function cataloguePath(filters: CatalogueFilters): string {
   if (filters.pageSize) params.set('pageSize', String(filters.pageSize));
   const suffix = params.toString();
   return `/api/v1/india/fo/catalogue${suffix ? `?${suffix}` : ''}`;
+}
+
+function scopedPath(path: string, scope?: string): string {
+  if (!scope) return path;
+  return `${path}?${new URLSearchParams({ scope }).toString()}`;
 }
 
 export const indiaApi = {
@@ -61,11 +68,15 @@ export const indiaApi = {
       'price',
     );
   },
-  refreshStatus() {
-    return apiRequest('/api/v1/india/fo/catalogue/status', refreshStateSchema);
+  refreshStatus(scope?: string) {
+    return apiRequest(scopedPath('/api/v1/india/fo/catalogue/status', scope), refreshStateSchema);
   },
-  refreshEvents(signal: AbortSignal) {
-    return apiStream('/api/v1/india/fo/catalogue/events', refreshStateSchema, signal);
+  refreshEvents(signal: AbortSignal, scope?: string) {
+    return apiStream(
+      scopedPath('/api/v1/india/fo/catalogue/events', scope),
+      refreshStateSchema,
+      signal,
+    );
   },
   expiries(): Promise<ExpiriesView> {
     return apiRequest('/api/v1/india/fo/expiries', expiriesSchema);
@@ -90,9 +101,13 @@ export const indiaApi = {
   catalogue(filters: CatalogueFilters): Promise<IndiaCatalogue> {
     return apiRequest(cataloguePath(filters), indiaCatalogueSchema);
   },
-  refresh(): Promise<IndiaCatalogue> {
-    return apiRequest('/api/v1/india/fo/catalogue/refresh', indiaCatalogueSchema, {
-      method: 'POST',
-    });
+  refresh(scope?: string): Promise<IndiaCatalogue> {
+    return apiRequest(
+      scopedPath('/api/v1/india/fo/catalogue/refresh', scope),
+      indiaCatalogueSchema,
+      {
+        method: 'POST',
+      },
+    );
   },
 };

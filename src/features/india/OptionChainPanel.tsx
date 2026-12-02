@@ -229,7 +229,7 @@ export function OptionChainPanel({
             </Collapsible>
           </>
         )}
-        <HistoryPanel chain={chain.data} />
+        <HistoryPanel chain={chain.data} future={futureItem} />
       </Stack>
     </Card>
   );

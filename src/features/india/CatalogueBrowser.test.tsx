@@ -1,5 +1,6 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderWithApp } from '@/test/renderWithApp';
 import { indiaApi } from './api';
 import { indiaCatalogueSchema, indiaProviderSchema } from './contracts';
@@ -287,15 +288,61 @@ it('offers only filters the NIFTY scope supports and hides expired contracts', a
   );
   renderWithApp(<CatalogueBrowser />);
   await screen.findByRole('table');
-  expect(
-    screen.getByText(/Showing NIFTY futures and options only \(NSE:NIFTY\)/),
-  ).toBeInTheDocument();
+  expect(screen.getByText(/Contract list scope: NSE:NIFTY/)).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'NSE' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'BSE' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Futures' })).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Calls' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Include expired' })).not.toBeInTheDocument();
   expect(screen.getByText('Expired contracts are not part of this list.')).toBeInTheDocument();
+});
+
+it('selects and refreshes a BSE underlying without presenting NIFTY prices as its own', async () => {
+  const user = userEvent.setup();
+  renderWithApp(<CatalogueBrowser />);
+  await screen.findByRole('table');
+  const input = screen.getByRole('textbox', { name: 'Exchange and underlying' });
+  await user.clear(input);
+  await user.type(input, 'bse:sensex');
+  await user.click(screen.getByRole('button', { name: 'Choose contract list' }));
+  await waitFor(() =>
+    expect(indiaApi.catalogue).toHaveBeenCalledWith(
+      expect.objectContaining({ scope: 'BSE:SENSEX' }),
+    ),
+  );
+  await user.click(screen.getByRole('button', { name: 'Refresh list' }));
+  await waitFor(() => expect(indiaApi.refresh).toHaveBeenCalledWith('BSE:SENSEX'));
+  expect(screen.getByText(/the price panel still shows NIFTY only/)).toBeInTheDocument();
+});
+
+it('updates the original scope when selection changes during a refresh request', async () => {
+  let resolveRefresh: (value: IndiaCatalogue) => void = () => {
+    throw new Error('Refresh was not started');
+  };
+  vi.mocked(indiaApi.refresh).mockImplementation(
+    () => new Promise((resolve) => (resolveRefresh = resolve)),
+  );
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const updateCache = vi.spyOn(client, 'setQueriesData');
+  const user = userEvent.setup();
+  render(
+    <QueryClientProvider client={client}>
+      <CatalogueBrowser />
+    </QueryClientProvider>,
+  );
+  await screen.findByRole('table');
+  await user.click(screen.getByRole('button', { name: 'Refresh list' }));
+  const input = screen.getByRole('textbox', { name: 'Exchange and underlying' });
+  await user.clear(input);
+  await user.type(input, 'BSE:SENSEX');
+  await user.click(screen.getByRole('button', { name: 'Choose contract list' }));
+  await act(async () => resolveRefresh(catalogue({ isRefreshing: true })));
+  await waitFor(() =>
+    expect(updateCache).toHaveBeenCalledWith(
+      { queryKey: ['india-catalogue', undefined] },
+      expect.any(Function),
+    ),
+  );
 });
 
 it('explains the incomplete list from counts, with codes only in technical details', async () => {
