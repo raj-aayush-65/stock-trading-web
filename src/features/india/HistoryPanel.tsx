@@ -15,6 +15,7 @@ import { Button, Collapsible, SkeletonText } from '@/ui';
 import { indiaApi } from './api';
 import { saveHistory, type HistoryRequest } from './history';
 import { formatIndiaTimestamp } from './format';
+import { SmcSetupPanel } from './SmcSetupPanel';
 import type { ChainView } from './prices';
 
 export function HistoryPanel({ chain }: { chain?: ChainView }) {
@@ -236,6 +237,7 @@ export function HistoryPanel({ chain }: { chain?: ChainView }) {
             </TableContainer>
           </Stack>
         )}
+        <SmcSetupPanel history={load.isSuccess ? load.data : null} />
       </Stack>
     </Collapsible>
   );
