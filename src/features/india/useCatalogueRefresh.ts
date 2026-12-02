@@ -3,13 +3,17 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { indiaApi } from './api';
 import { refreshRunning, type RefreshState } from './refresh';
 
-export function useCatalogueRefresh(running: boolean, jobId?: string | null) {
+export function useCatalogueRefresh(running: boolean, jobId?: string | null, scope?: string) {
   const client = useQueryClient();
-  const [state, setState] = useState<RefreshState | null>(null);
+  const [state, setState] = useState<{
+    scope?: string;
+    jobId?: string | null;
+    value: RefreshState;
+  } | null>(null);
   const [fallback, setFallback] = useState(false);
   const status = useQuery({
-    queryKey: ['india', 'refresh-status', jobId],
-    queryFn: indiaApi.refreshStatus,
+    queryKey: ['india', 'refresh-status', scope, jobId],
+    queryFn: () => indiaApi.refreshStatus(scope),
     enabled: running && fallback,
     refetchInterval: (query) =>
       running && fallback && (!query.state.data || refreshRunning(query.state.data)) ? 3000 : false,
@@ -24,11 +28,11 @@ export function useCatalogueRefresh(running: boolean, jobId?: string | null) {
     setFallback(false);
     void (async () => {
       try {
-        for await (const update of indiaApi.refreshEvents(controller.signal)) {
+        for await (const update of indiaApi.refreshEvents(controller.signal, scope)) {
           if (disposed) break;
           clearTimeout(watchdog);
           watchdog = setTimeout(() => controller.abort(), 25000);
-          setState(update);
+          setState({ scope, jobId, value: update });
           if (!refreshRunning(update)) {
             terminal = true;
             void client.invalidateQueries({ queryKey: ['india-catalogue'] });
@@ -47,12 +51,12 @@ export function useCatalogueRefresh(running: boolean, jobId?: string | null) {
       clearTimeout(watchdog);
       controller.abort();
     };
-  }, [running, jobId, client]);
+  }, [running, jobId, scope, client]);
   useEffect(() => {
     if (!running || !fallback || !status.data) return;
-    setState(status.data);
+    setState({ scope, jobId, value: status.data });
     if (!refreshRunning(status.data))
       void client.invalidateQueries({ queryKey: ['india-catalogue'] });
-  }, [running, fallback, status.data, client]);
-  return state;
+  }, [running, fallback, status.data, client, scope, jobId]);
+  return state && state.scope === scope && state.jobId === jobId ? state.value : null;
 }

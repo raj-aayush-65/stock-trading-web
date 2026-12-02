@@ -7,6 +7,7 @@ import { indiaApi } from './api';
 import type { ChainView } from './prices';
 
 vi.mock('./api', () => ({ indiaApi: { history: vi.fn(), historyContracts: vi.fn() } }));
+vi.mock('./HistoryChart', () => ({ HistoryChart: () => <div>Historical chart</div> }));
 const contract = {
   contractId: 'C1',
   tradingSymbol: 'NIFTY Call',
@@ -76,6 +77,34 @@ it('loads only on request and shows coverage with the requested dates', async ()
       end: '2026-11-17T00:00:00+05:30',
     }),
     expect.any(AbortSignal),
+  );
+});
+
+it('offers the displayed current future for historical study', async () => {
+  const future = {
+    contractId: 'NSE:NIFTY:future:2026-12-29:FUT',
+    tradingSymbol: 'SYNTHETIC FUTURE',
+    kind: 'future' as const,
+    expiry: '2026-12-29',
+    flags: [],
+  };
+  renderWithApp(<HistoryPanel chain={chain} future={future} />);
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: 'Look at past prices' }));
+  await user.click(screen.getByRole('combobox', { name: 'Contract to study' }));
+  await user.click(screen.getByRole('option', { name: 'SYNTHETIC FUTURE' }));
+  fireEvent.change(screen.getByLabelText('Start on this day (IST)'), {
+    target: { value: '2026-11-16' },
+  });
+  fireEvent.change(screen.getByLabelText('Stop before this day (IST)'), {
+    target: { value: '2026-11-17' },
+  });
+  await user.click(screen.getByRole('button', { name: 'Load past prices' }));
+  await waitFor(() =>
+    expect(indiaApi.history).toHaveBeenCalledWith(
+      expect.objectContaining({ contractId: future.contractId }),
+      expect.any(AbortSignal),
+    ),
   );
 });
 

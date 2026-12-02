@@ -217,9 +217,7 @@ describe('SmcSetupPanel', () => {
     await waitFor(() => {
       expect(screen.getByText(/Bullish Continuation/i)).toBeInTheDocument();
       expect(screen.getByText(/2.86/)).toBeInTheDocument();
-      expect(
-        screen.getByText(/disclaimer/i, { exact: false }) || screen.getByText(/rule match/i),
-      ).toBeTruthy();
+      expect(screen.getByText(/rule match/i)).toBeInTheDocument();
     });
   });
 
@@ -252,4 +250,24 @@ describe('SmcSetupPanel', () => {
     const btn = await screen.findByRole('button', { name: /run smc analysis/i });
     expect(btn).toBeDisabled();
   });
+
+  it.each(['call', 'put'] as const)(
+    'blocks index-oriented analysis of %s premium candles',
+    async (kind) => {
+      const spy = vi.spyOn(smcModule, 'runSmcAnalysis');
+      render(
+        <SmcSetupPanel
+          history={{
+            ...minimalHistory,
+            contract: { ...minimalHistory.contract, kind, tradingSymbol: 'SYNTHETIC_OPTION' },
+          }}
+        />,
+        { wrapper },
+      );
+      fireEvent.click(screen.getByText(/SMC setup analysis/i));
+      expect(screen.getByRole('button', { name: /run smc analysis/i })).toBeDisabled();
+      expect(screen.getByText(/unavailable for option-premium candles/i)).toBeInTheDocument();
+      expect(spy).not.toHaveBeenCalled();
+    },
+  );
 });

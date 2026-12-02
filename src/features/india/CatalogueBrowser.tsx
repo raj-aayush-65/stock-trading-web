@@ -31,6 +31,8 @@ export function CatalogueBrowser({
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [query, setQuery] = useState('');
+  const [scopeInput, setScopeInput] = useState('NSE:NIFTY');
+  const [selectedScope, setSelectedScope] = useState<string | undefined>();
   const [exchange, setExchange] = useState<Exchange>('ALL');
   const [kind, setKind] = useState<Kind>('ALL');
   const [includeExpired, setIncludeExpired] = useState(false);
@@ -43,9 +45,10 @@ export function CatalogueBrowser({
   const configured = providerQuery.data?.configured === true;
 
   const catalogueQuery = useQuery({
-    queryKey: ['india-catalogue', query, exchange, kind, includeExpired, page],
+    queryKey: ['india-catalogue', selectedScope, query, exchange, kind, includeExpired, page],
     queryFn: () =>
       indiaApi.catalogue({
+        scope: selectedScope,
         query: query.trim() || undefined,
         exchange: exchange === 'ALL' ? undefined : exchange,
         kind: kind === 'ALL' ? undefined : kind,
@@ -57,18 +60,18 @@ export function CatalogueBrowser({
   });
 
   const refresh = useMutation({
-    mutationFn: indiaApi.refresh,
-    onSuccess: (data) => {
+    mutationFn: (scope: string | undefined) => indiaApi.refresh(scope),
+    onSuccess: (data, scope) => {
       // Seed the query cache with the immediate POST response (isRefreshing=true),
       // then polling takes over until the background task finishes.
       queryClient.setQueriesData<import('./contracts').IndiaCatalogue>(
-        { queryKey: ['india-catalogue'] },
+        { queryKey: ['india-catalogue', scope] },
         (previous) =>
           previous
             ? { ...previous, isRefreshing: data.isRefreshing, refreshState: data.refreshState }
             : previous,
       );
-      void queryClient.invalidateQueries({ queryKey: ['india-catalogue'] });
+      void queryClient.invalidateQueries({ queryKey: ['india-catalogue', scope] });
       void queryClient.invalidateQueries({ queryKey: ['india', 'sessions'] });
     },
   });
@@ -78,6 +81,7 @@ export function CatalogueBrowser({
   const refreshState = useCatalogueRefresh(
     catalogue?.isRefreshing === true,
     catalogue?.refreshState?.jobId,
+    selectedScope,
   );
   const scope = catalogue?.scope ?? [];
   const scoped = scope.length > 0;
@@ -104,8 +108,30 @@ export function CatalogueBrowser({
   return (
     <Stack spacing={2.5}>
       <Alert severity="info">
-        {t('india.scopeNotice', { scope: (scoped ? scope : ['NSE:NIFTY']).join(', ') })}
+        {t('india.scopeNotice', { scope: scoped ? scope.join(', ') : t('india.scopeUnknown') })}
       </Alert>
+      <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
+        <Input
+          label={t('india.scopeSelect')}
+          value={scopeInput}
+          onChange={(event) => setScopeInput(event.target.value.toUpperCase())}
+        />
+        <Button
+          disabled={!/^(NSE|BSE):[A-Z0-9]{1,60}$/.test(scopeInput)}
+          onClick={() => {
+            setSelectedScope(scopeInput);
+            setPage(1);
+            setQuery('');
+            setExchange('ALL');
+            setKind('ALL');
+          }}
+        >
+          {t('india.scopeApply')}
+        </Button>
+      </Stack>
+      <Typography color="text.secondary" variant="body2">
+        {t('india.scopeHelp')}
+      </Typography>
       <StatusStrip
         serverState={serverState}
         provider={providerQuery.data}
@@ -181,7 +207,7 @@ export function CatalogueBrowser({
               variant="secondary"
               loading={backgroundRunning}
               disabled={!configured || backgroundRunning}
-              onClick={() => refresh.mutate()}
+              onClick={() => refresh.mutate(selectedScope)}
             >
               {backgroundRunning ? t('india.refreshing') : t('india.refresh')}
             </Button>

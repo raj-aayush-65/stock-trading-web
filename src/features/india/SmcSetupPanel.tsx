@@ -397,17 +397,21 @@ function AnalysisResult({ data }: { data: SmcAnalysis }) {
 
 interface SmcSetupPanelProps {
   history: HistoryView | null;
+  onAnalysis?: (data: SmcAnalysis | null) => void;
 }
 
-export function SmcSetupPanel({ history }: SmcSetupPanelProps) {
+export function SmcSetupPanel({ history, onAnalysis }: SmcSetupPanelProps) {
   const analyse = useMutation({
     mutationFn: (request: SmcRequest) => runSmcAnalysis(request),
+    onSuccess: onAnalysis,
+    onMutate: () => onAnalysis?.(null),
   });
 
-  const canRun = history !== null && history.candles.length >= 1;
+  const isOption = history?.contract.kind === 'call' || history?.contract.kind === 'put';
+  const canRun = history !== null && !isOption && history.candles.length >= 1;
 
   function handleRun() {
-    if (!history) return;
+    if (!history || !canRun) return;
     const request: SmcRequest = {
       interval: history.interval,
       candles: history.candles.map((c, i) => ({
@@ -436,10 +440,22 @@ export function SmcSetupPanel({ history }: SmcSetupPanelProps) {
           SEBI reported that 93% of individual F&O traders incurred losses in FY22–FY24. Use strict
           risk limits and paper-trade before any live use.
         </Alert>
+        {isOption ? (
+          <Alert severity="warning">
+            SMC analysis is unavailable for option-premium candles: its index-point labels and
+            assumptions do not describe option premiums. Load suitable index futures history
+            instead.
+          </Alert>
+        ) : history ? (
+          <Alert severity="info">
+            Analysis uses {history.contract.tradingSymbol} futures prices, not the underlying index
+            or an option premium. These levels are research references, not executable prices.
+          </Alert>
+        ) : null}
 
         {/* Controls */}
         <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-          <Typography variant="body2">
+          <Typography component="div" variant="body2">
             Candles loaded: <strong>{history ? history.candles.length : '—'}</strong>
             {history && history.status === 'partial' && (
               <Chip label="partial data" size="small" color="warning" sx={{ ml: 1 }} />
@@ -458,7 +474,7 @@ export function SmcSetupPanel({ history }: SmcSetupPanelProps) {
           Run SMC analysis
         </Button>
 
-        {!canRun && (
+        {!canRun && !isOption && (
           <Typography variant="body2" color="text.secondary">
             Load past prices in the panel above first, then run the analysis here.
           </Typography>
