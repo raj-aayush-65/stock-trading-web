@@ -4,6 +4,7 @@ import Slider from '@mui/material/Slider';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { HistoryChart } from './HistoryChart';
+import { HistoricalResearchBrief } from './HistoricalResearchBrief';
 import { SmcSetupPanel } from './SmcSetupPanel';
 import { formatIndiaTimestamp } from './format';
 import { historyCandles } from './historyChartData';
@@ -54,11 +55,15 @@ export function HistoryResearch({ history }: { history: HistoryView | null }) {
           </Alert>
         </Stack>
       )}
+      {preview?.contract.kind === 'future' && safe && (
+        <HistoricalResearchBrief history={preview} analysis={analysis} />
+      )}
       {preview && <HistoryChart history={preview} analysis={analysis} />}
       {safe ? (
         <SmcSetupPanel
           key={currentRevision}
           history={preview}
+          defaultExpanded
           onAnalysis={(data) => {
             if (revision.current === currentRevision) setAnalysis(data);
           }}

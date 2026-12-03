@@ -112,6 +112,22 @@ it('builds the future contract id from the shared id convention', () => {
   expect(futureContractId('NSE:NIFTY', '2026-12-29')).toBe('NSE:NIFTY:future:2026-12-29:FUT');
 });
 
+it('explains options and offers past-price research before the option table', async () => {
+  renderWithApp(<OptionChainPanel />);
+  const table = await screen.findByRole('table', { name: 'NIFTY option prices' });
+  const history = screen.getByRole('button', { name: 'Look at past prices' });
+  expect(history.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  await userEvent.click(screen.getByRole('button', { name: 'New to options? Start here' }));
+  expect(screen.getByText(/a call \(CE\).*expected rise/i)).toBeVisible();
+  expect(screen.getByText(/last price is a past trade/i)).toBeVisible();
+  expect(screen.getByText(/not guaranteed fills/i)).toBeVisible();
+  await userEvent.click(
+    screen.getByRole('button', { name: 'What do the option table indicators mean?' }),
+  );
+  expect(screen.getByText(/neither shows direction by itself/i)).toBeVisible();
+  expect(screen.getByText(/not a success score/i)).toBeVisible();
+});
+
 it('loads the first expiry with options, shows prices, flags and freshness', async () => {
   const onFreshness = vi.fn();
   renderWithApp(<OptionChainPanel onFreshness={onFreshness} />);

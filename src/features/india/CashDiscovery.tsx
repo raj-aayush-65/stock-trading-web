@@ -27,12 +27,13 @@ export function CashDiscovery() {
   return (
     <Card>
       <Stack spacing={2}>
-        <Typography component="h2" variant="h6">
+        <Typography component="h2" id="india-cash-title" variant="h6">
           Find cash instruments and indices
         </Typography>
         <Typography variant="body2">
-          Search the provider's list on demand. Results are metadata, not prices or proof of
-          tradability. Provider coverage, account access and data-use rights are unverified.
+          Find a stock or index by name or symbol in the provider's list. Results show identity
+          details only, not stock prices, buy signals or proof you can trade. Provider coverage,
+          account access and data-use rights are unverified.
         </Typography>
         <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
           <TextField

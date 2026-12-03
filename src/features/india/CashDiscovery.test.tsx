@@ -33,6 +33,11 @@ it('searches on demand and displays bounded, source-linked results with warnings
   vi.mocked(searchDiscovery).mockResolvedValue(result);
   renderWithApp(<CashDiscovery />);
   const user = userEvent.setup();
+  expect(screen.getByRole('heading', { name: /find cash instruments/i })).toHaveAttribute(
+    'id',
+    'india-cash-title',
+  );
+  expect(screen.getByText(/not stock prices, buy signals/i)).toBeVisible();
   expect(searchDiscovery).not.toHaveBeenCalled();
   await user.click(screen.getByRole('combobox', { name: 'Market' }));
   await user.click(screen.getByRole('option', { name: 'Indices' }));

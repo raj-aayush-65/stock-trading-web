@@ -37,6 +37,7 @@ import {
   type SmcConfluenceScore,
 } from './smc';
 import type { HistoryView } from './history';
+import { SmcReasonLog } from './SmcReasonLog';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -106,11 +107,6 @@ function patternName(name: string): string {
 }
 
 function ConfluenceCard({ confluence }: { confluence: SmcConfluenceScore }) {
-  const conflicting = [
-    ...confluence.candlestickPatterns.filter((p) => p.direction === 'bearish'),
-    ...confluence.chartPatterns.filter((p) => p.direction === 'bearish'),
-  ];
-
   return (
     <Box component="section" aria-label="Confluence — chart & candlestick confirmation">
       <Typography variant="subtitle2" gutterBottom>
@@ -126,6 +122,10 @@ function ConfluenceCard({ confluence }: { confluence: SmcConfluenceScore }) {
           />
           <Typography variant="body2">{confluence.summary}</Typography>
         </Stack>
+        <Typography variant="caption" color="text.secondary">
+          This label counts confirming patterns; it is not accuracy, confidence or a trade
+          recommendation.
+        </Typography>
 
         {/* Pattern list */}
         {(confluence.candlestickPatterns.length > 0 || confluence.chartPatterns.length > 0) && (
@@ -193,10 +193,12 @@ function ConfluenceCard({ confluence }: { confluence: SmcConfluenceScore }) {
         )}
 
         {/* Conflicting patterns note */}
-        {conflicting.length > 0 && (
+        {confluence.conflictingCount > 0 && (
           <Alert severity="warning" sx={{ py: 0 }}>
-            {conflicting.length === 1 ? '1 pattern points' : `${conflicting.length} patterns point`}{' '}
-            against the setup bias. These patterns point against the setup bias.
+            {confluence.conflictingCount === 1
+              ? '1 pattern points'
+              : `${confluence.conflictingCount} patterns point`}{' '}
+            against the setup bias.
           </Alert>
         )}
 
@@ -262,7 +264,9 @@ function SetupCard({ setup }: { setup: SmcSetup }) {
               ].map(([label, value, note]) => (
                 <TableRow key={label as string}>
                   <TableCell>{label}</TableCell>
-                  <TableCell sx={{ fontWeight: 'bold' }}>{fmt(value as string)}</TableCell>
+                  <TableCell sx={{ fontWeight: 'bold' }}>
+                    {label === 'OB zone' ? value : fmt(value)}
+                  </TableCell>
                   <TableCell>
                     <Typography variant="caption">{note}</Typography>
                   </TableCell>
@@ -321,20 +325,6 @@ function SetupCard({ setup }: { setup: SmcSetup }) {
   );
 }
 
-function NoTradeLog({ reasons }: { reasons: string[] }) {
-  if (reasons.length === 0) return null;
-  return (
-    <Stack spacing={0.5}>
-      <Typography variant="subtitle2">No-trade conditions triggered</Typography>
-      {reasons.map((r) => (
-        <Typography key={r} variant="body2" color="text.secondary">
-          • {r.replace(/_/g, ' ')}
-        </Typography>
-      ))}
-    </Stack>
-  );
-}
-
 function AnalysisResult({ data }: { data: SmcAnalysis }) {
   return (
     <Stack spacing={2}>
@@ -373,7 +363,7 @@ function AnalysisResult({ data }: { data: SmcAnalysis }) {
         </>
       )}
 
-      <NoTradeLog reasons={data.noTradeReasons} />
+      <SmcReasonLog reasons={data.noTradeReasons} />
 
       {/* Full gate summary (collapsed) */}
       <Collapsible id="smc-gates-summary" title="Full gate log (all checks for this run)">
@@ -398,9 +388,10 @@ function AnalysisResult({ data }: { data: SmcAnalysis }) {
 interface SmcSetupPanelProps {
   history: HistoryView | null;
   onAnalysis?: (data: SmcAnalysis | null) => void;
+  defaultExpanded?: boolean;
 }
 
-export function SmcSetupPanel({ history, onAnalysis }: SmcSetupPanelProps) {
+export function SmcSetupPanel({ history, onAnalysis, defaultExpanded }: SmcSetupPanelProps) {
   const analyse = useMutation({
     mutationFn: (request: SmcRequest) => runSmcAnalysis(request),
     onSuccess: onAnalysis,
@@ -426,7 +417,7 @@ export function SmcSetupPanel({ history, onAnalysis }: SmcSetupPanelProps) {
   }
 
   return (
-    <Collapsible id="india-smc" title="SMC setup analysis">
+    <Collapsible id="india-smc" title="SMC setup analysis" defaultExpanded={defaultExpanded}>
       <Stack spacing={2}>
         {/* What this does */}
         <Typography variant="body2" color="text.secondary">
@@ -435,6 +426,25 @@ export function SmcSetupPanel({ history, onAnalysis }: SmcSetupPanelProps) {
           A bullish setup does not guarantee a profitable CALL: option premium depends on delta, IV,
           theta, time-to-expiry and spread. Index-point risk ≠ option-premium risk.
         </Typography>
+        <Collapsible id="india-smc-explained" title="How this historical pattern check works">
+          <Stack spacing={1}>
+            <Typography variant="body2">
+              The rules check for enough past prices, a price structure, a closed-price break, a
+              sufficiently large move and a return to a candidate price zone. They also check
+              reference entry, stop and target distances before reporting a match.
+            </Typography>
+            <Typography variant="body2">
+              The check considers upward and downward patterns separately. A failed check is a
+              reason that direction did not match; it is not proof prices will move the other way.
+              The full gate log shows the checks and their details.
+            </Typography>
+            <Typography variant="body2">
+              ATR describes past price movement. The entry, stop, target and planned reward-to-risk
+              ratio are historical references before costs, not predictions or guaranteed fills. The
+              displayed timeframe labels are heuristics from one interval.
+            </Typography>
+          </Stack>
+        </Collapsible>
 
         <Alert severity="warning">
           SEBI reported that 93% of individual F&O traders incurred losses in FY22–FY24. Use strict

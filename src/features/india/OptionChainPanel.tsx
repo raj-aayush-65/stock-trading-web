@@ -86,6 +86,42 @@ export function OptionChainPanel({
         <Typography color="text.secondary" variant="body2">
           {t('india.chainIntro')}
         </Typography>
+        <Collapsible id="india-option-basics" title="New to options? Start here">
+          <Stack spacing={1}>
+            <Typography variant="body2">
+              A call (CE) is generally used for an expected rise; a put (PE) for an expected fall.
+              Neither guarantees a profit.
+            </Typography>
+            <Typography variant="body2">
+              The strike is the index level the option is based on. Expiry is the contract's end
+              date. The premium is the option price per unit; one lot contains the displayed number
+              of units.
+            </Typography>
+            <Typography variant="body2">
+              The last price is a past trade. Bid and ask are quoted prices, not guaranteed fills.
+              Option value can change with time and volatility, even if NIFTY moves as expected.
+            </Typography>
+          </Stack>
+        </Collapsible>
+        <Collapsible id="india-option-columns" title="What do the option table indicators mean?">
+          <Stack spacing={1}>
+            <Typography variant="body2">
+              <strong>OI and OI change:</strong> open interest is the number of outstanding
+              contracts; its change shows how that number moved. Neither shows direction by itself.
+              Volume is the trading activity reported by the provider.
+            </Typography>
+            <Typography variant="body2">
+              <strong>IV:</strong> implied volatility describes volatility reflected in option
+              prices; it does not predict whether NIFTY will rise or fall. <strong>Delta:</strong>{' '}
+              an estimate of how an option's price changes for a small underlying price move,
+              assuming other factors stay unchanged.
+            </Typography>
+            <Typography variant="body2">
+              The highlighted “nearest” strike is closest to the shown NIFTY last price, not a
+              recommended contract. IV and Greeks come from the provider, not a success score.
+            </Typography>
+          </Stack>
+        </Collapsible>
         {expiries.isPending && (
           <div aria-label={t('india.chainLoading')}>
             <SkeletonText lines={2} />
@@ -170,6 +206,7 @@ export function OptionChainPanel({
               {errorText(chain.error, t('india.chainError'))}
             </Alert>
           ))}
+        <HistoryPanel chain={chain.data} future={futureItem} />
         {chain.data && (
           <>
             <Stack direction="row" spacing={3} useFlexGap sx={{ flexWrap: 'wrap' }}>
@@ -229,7 +266,6 @@ export function OptionChainPanel({
             </Collapsible>
           </>
         )}
-        <HistoryPanel chain={chain.data} future={futureItem} />
       </Stack>
     </Card>
   );
