@@ -1,9 +1,9 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { HistoryResearch } from './HistoryResearch';
 import { historySchema } from './history';
 import * as smc from './smc';
-import type { SmcAnalysis } from './smc';
+import type { SmcAnalysis, SmcSetup } from './smc';
 
 vi.mock('./HistoryChart', () => ({
   HistoryChart: ({
@@ -67,6 +67,42 @@ const response: SmcAnalysis = {
   warnings: [],
 };
 
+const setup: SmcSetup = {
+  setupType: 'bullish_continuation',
+  smcVersion: 'india-smc-v2',
+  htfBias: 'bullish',
+  bosLevel: '120',
+  bosCandleIndex: 20,
+  displacementAtr: '2',
+  atr: '4',
+  idmLevel: '105',
+  idmCandleIndex: 10,
+  obZone: { candleIndex: 12, low: '108', high: '112', mid: '110', kind: 'bullish' },
+  entryNote: 'Historical reference',
+  entryReference: '110',
+  stopLevel: '105',
+  stopNote: 'Historical reference',
+  targetLevel: '120',
+  targetNote: 'Historical reference',
+  riskPoints: '5',
+  rewardPoints: '10',
+  plannedR: '2',
+  gates: [],
+  warnings: [],
+  confluenceScore: {
+    candlestickPatterns: [],
+    chartPatterns: [],
+    confirmingCount: 0,
+    conflictingCount: 1,
+    neutralCount: 0,
+    scoreLabel: 'weak',
+    summary: 'One conflicting pattern',
+    confluenceNote: 'Not a guarantee.',
+  },
+  disclaimer: 'Historical research only.',
+  sebiNote: 'Losses are possible.',
+};
+
 function renderResearch() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -77,7 +113,6 @@ function renderResearch() {
 }
 
 async function runAnalysis() {
-  fireEvent.click(screen.getByRole('button', { name: /SMC setup analysis/i }));
   fireEvent.click(await screen.findByRole('button', { name: /run smc analysis/i }));
 }
 
@@ -138,4 +173,69 @@ it('blocks analysis when candle timestamps are not ordered', () => {
     screen.getByText(/SMC analysis is unavailable for invalid or unordered candles/i),
   ).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /SMC setup analysis/i })).not.toBeInTheDocument();
+});
+
+it('distinguishes an unanalysed selection from a historical no-match result and clears it', async () => {
+  vi.spyOn(smc, 'runSmcAnalysis').mockResolvedValue(response);
+  renderResearch();
+  const brief = screen.getByRole('region', { name: 'Historical research brief' });
+  expect(within(brief).getByText(/no completed analysis/i)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /run smc analysis/i })).toBeVisible();
+  expect(within(brief).getByText(/not a live buy or sell signal/i)).toBeInTheDocument();
+  await runAnalysis();
+  expect(await within(brief).findByText(/no historical setup matched/i)).toBeInTheDocument();
+  fireEvent.change(screen.getByRole('slider', { name: /historical preview point/i }), {
+    target: { value: '31' },
+  });
+  expect(within(brief).getByText(/no completed analysis/i)).toBeInTheDocument();
+  expect(within(brief).queryByText(/no historical setup matched/i)).not.toBeInTheDocument();
+});
+
+it('shows each historical direction, reference levels and conflicting evidence without accuracy claims', async () => {
+  vi.spyOn(smc, 'runSmcAnalysis').mockResolvedValue({
+    ...response,
+    setups: [
+      setup,
+      {
+        ...setup,
+        setupType: 'bearish_reversal',
+        htfBias: 'bearish',
+        bosCandleIndex: 21,
+        entryReference: '100',
+        stopLevel: '105',
+        targetLevel: '90',
+        confluenceScore: { ...setup.confluenceScore, conflictingCount: 0 },
+      },
+    ],
+  });
+  renderResearch();
+  await runAnalysis();
+  const brief = screen.getByRole('region', { name: 'Historical research brief' });
+  expect(await within(brief).findByText('Bullish historical rule match')).toBeInTheDocument();
+  expect(within(brief).getByText('Bearish historical rule match')).toBeInTheDocument();
+  expect(within(brief).getByText(/Entry reference: 110.*Stop reference: 105/)).toBeInTheDocument();
+  expect(within(brief).getByText(/Conflicting patterns: 1/)).toBeInTheDocument();
+  expect(
+    within(brief).getByText(/No predictive accuracy has been established/),
+  ).toBeInTheDocument();
+});
+
+it('does not present a futures brief for option premiums or an empty candle selection', () => {
+  const client = new QueryClient();
+  const { rerender } = render(
+    <QueryClientProvider client={client}>
+      <HistoryResearch history={{ ...history, contract: { ...history.contract, kind: 'call' } }} />
+    </QueryClientProvider>,
+  );
+  expect(
+    screen.queryByRole('region', { name: 'Historical research brief' }),
+  ).not.toBeInTheDocument();
+  rerender(
+    <QueryClientProvider client={client}>
+      <HistoryResearch history={{ ...history, candles: [] }} />
+    </QueryClientProvider>,
+  );
+  expect(
+    screen.queryByRole('region', { name: 'Historical research brief' }),
+  ).not.toBeInTheDocument();
 });

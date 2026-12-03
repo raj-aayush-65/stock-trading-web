@@ -197,7 +197,10 @@ describe('SmcSetupPanel', () => {
   });
 
   it('shows no-trade reasons when no setup found', async () => {
-    vi.spyOn(smcModule, 'runSmcAnalysis').mockResolvedValue(noSetupResponse);
+    vi.spyOn(smcModule, 'runSmcAnalysis').mockResolvedValue({
+      ...noSetupResponse,
+      noTradeReasons: ['no_clear_htf_structure', 'new_condition'],
+    });
     render(<SmcSetupPanel history={minimalHistory} />, { wrapper });
     fireEvent.click(screen.getByText(/SMC setup analysis/i));
     const btn = await screen.findByRole('button', { name: /run smc analysis/i });
@@ -205,6 +208,10 @@ describe('SmcSetupPanel', () => {
     await waitFor(() => {
       expect(screen.getByText(/no qualified setup/i)).toBeInTheDocument();
       expect(screen.getByText(/no clear htf structure/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(/did not find the required recent price structure/i),
+      ).toBeInTheDocument();
+      expect(screen.getByText(/additional condition.*new condition/i)).toBeInTheDocument();
     });
   });
 
@@ -218,8 +225,47 @@ describe('SmcSetupPanel', () => {
       expect(screen.getByText(/Bullish Continuation/i)).toBeInTheDocument();
       expect(screen.getByText(/2.86/)).toBeInTheDocument();
       expect(screen.getByText(/rule match/i)).toBeInTheDocument();
+      expect(screen.getByText('25040.00 – 25070.00')).toBeInTheDocument();
     });
   });
+
+  it.each([
+    { bias: 'bullish', direction: 'bullish', conflictingCount: 0 },
+    { bias: 'bullish', direction: 'bearish', conflictingCount: 1 },
+    { bias: 'bearish', direction: 'bearish', conflictingCount: 0 },
+    { bias: 'bearish', direction: 'bullish', conflictingCount: 1 },
+  ] as const)(
+    'shows the backend conflict count for $bias setups and $direction patterns',
+    async ({ bias, direction, conflictingCount }) => {
+      const base = withSetupResponse.setups[0];
+      vi.spyOn(smcModule, 'runSmcAnalysis').mockResolvedValue({
+        ...withSetupResponse,
+        setups: [
+          {
+            ...base,
+            htfBias: bias,
+            confluenceScore: {
+              ...base.confluenceScore,
+              candlestickPatterns: [{ ...base.confluenceScore.candlestickPatterns[0], direction }],
+              chartPatterns: [],
+              conflictingCount,
+            },
+          },
+        ],
+      });
+      render(<SmcSetupPanel history={minimalHistory} />, { wrapper });
+      fireEvent.click(screen.getByText(/SMC setup analysis/i));
+      fireEvent.click(await screen.findByRole('button', { name: /run smc analysis/i }));
+      await screen.findByText(/Bullish Continuation/i);
+      if (conflictingCount) {
+        expect(screen.getByText(/1 pattern points against the setup bias/i)).toBeInTheDocument();
+      } else {
+        expect(
+          screen.queryByText(/pattern points against the setup bias/i),
+        ).not.toBeInTheDocument();
+      }
+    },
+  );
 
   it('shows SEBI note inside a found setup', async () => {
     vi.spyOn(smcModule, 'runSmcAnalysis').mockResolvedValue(withSetupResponse);

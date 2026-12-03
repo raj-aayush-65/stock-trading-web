@@ -64,9 +64,17 @@ export function HistoryPanel({
   return (
     <Collapsible id="india-history" title="Look at past prices">
       <Stack spacing={2}>
-        <Typography>
-          Pick one contract and up to 14 days. We fetch only what you ask for. Nothing is saved to
-          the server's database.
+        <Typography component="h4" variant="subtitle1">
+          1. Choose what to study
+        </Typography>
+        <Typography variant="body2">
+          Choose a future to study historical patterns. Options can be viewed here, but the pattern
+          analysis does not work on option prices. If a future is missing, check the price feed or
+          search expired contracts.
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          Pick up to 14 days. Prices are fetched only when requested and are not saved to the
+          server's database.
         </Typography>
         <TextField
           select
@@ -145,6 +153,13 @@ export function HistoryPanel({
             No contracts to choose yet. Load the current list or search a past expiry.
           </Typography>
         )}
+        <Typography component="h4" variant="subtitle1">
+          2. Choose when to study
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          The stop date is not included. To study one day, choose the next day as the stop date.
+          Five-minute prices are selected by default.
+        </Typography>
         <Stack direction="row" spacing={2} useFlexGap sx={{ flexWrap: 'wrap' }}>
           <TextField
             type="date"
@@ -216,44 +231,56 @@ export function HistoryPanel({
                 {warning}
               </Alert>
             ))}
-            <Button onClick={() => saveHistory(load.data)}>Download prices and data notes</Button>
-            <Typography variant="caption">
-              Showing the first 100 rows. The download includes all returned rows and source
-              details. Only keep or share data as your provider permits.
+            <Typography component="h4" variant="subtitle1">
+              3. Explore the past prices
             </Typography>
-            <TableContainer>
-              <Table size="small" aria-label="Past price summaries">
-                <TableHead>
-                  <TableRow>
-                    {['Time (IST)', 'First price', 'Highest', 'Lowest', 'Last price', 'Volume'].map(
-                      (heading) => (
-                        <TableCell key={heading}>{heading}</TableCell>
-                      ),
-                    )}
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {load.data.candles.slice(0, 100).map((row) => (
-                    <TableRow key={row.time}>
-                      <TableCell>{formatIndiaTimestamp(row.time)}</TableCell>
-                      {[row.open, row.high, row.low, row.close, row.volume].map((value, index) => (
-                        <TableCell key={index}>{value}</TableCell>
+            <HistoryResearch
+              key={`${load.data.contract.contractId}:${load.data.interval}:${load.data.requestedStart}:${load.data.requestedEnd}:${load.data.contentHash}`}
+              history={load.data}
+            />
+            <Collapsible id="india-history-rows" title="View price data and download">
+              <Stack spacing={1}>
+                <Button onClick={() => saveHistory(load.data)}>
+                  Download prices and data notes
+                </Button>
+                <Typography variant="caption">
+                  Showing the first 100 rows. The download includes all returned rows and source
+                  details. Only keep or share data as your provider permits.
+                </Typography>
+                <TableContainer>
+                  <Table size="small" aria-label="Past price summaries">
+                    <TableHead>
+                      <TableRow>
+                        {[
+                          'Time (IST)',
+                          'First price',
+                          'Highest',
+                          'Lowest',
+                          'Last price',
+                          'Volume',
+                        ].map((heading) => (
+                          <TableCell key={heading}>{heading}</TableCell>
+                        ))}
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {load.data.candles.slice(0, 100).map((row) => (
+                        <TableRow key={row.time}>
+                          <TableCell>{formatIndiaTimestamp(row.time)}</TableCell>
+                          {[row.open, row.high, row.low, row.close, row.volume].map(
+                            (value, index) => (
+                              <TableCell key={index}>{value}</TableCell>
+                            ),
+                          )}
+                        </TableRow>
                       ))}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              </Stack>
+            </Collapsible>
           </Stack>
         )}
-        <HistoryResearch
-          key={
-            load.isSuccess
-              ? `${load.data.contract.contractId}:${load.data.interval}:${load.data.requestedStart}:${load.data.requestedEnd}:${load.data.contentHash}`
-              : 'empty'
-          }
-          history={load.isSuccess ? load.data : null}
-        />
       </Stack>
     </Collapsible>
   );

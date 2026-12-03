@@ -173,6 +173,10 @@ export function CatalogueBrowser({
           <Typography color="text.secondary" variant="body2">
             {t('india.intro')}
           </Typography>
+          <Typography color="text.secondary" variant="body2">
+            This list describes contracts; it does not show prices or suggest a trade. Choosing a
+            different list does not change the NIFTY price and research panel above.
+          </Typography>
 
           <Input
             label={t('india.search')}

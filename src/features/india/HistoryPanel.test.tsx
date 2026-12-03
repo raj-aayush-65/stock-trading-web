@@ -70,6 +70,10 @@ it('loads only on request and shows coverage with the requested dates', async ()
   await chooseAndLoad();
   expect(await screen.findByText(/1 price summaries received/)).toBeInTheDocument();
   expect(screen.getByText('Some data is missing.')).toBeInTheDocument();
+  expect(screen.getByText(/unavailable for option-premium candles/i)).toBeVisible();
+  expect(screen.getByRole('button', { name: /run smc analysis/i })).toBeDisabled();
+  expect(screen.queryByRole('table', { name: 'Past price summaries' })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'View price data and download' }));
   expect(screen.getByRole('table', { name: 'Past price summaries' })).toBeInTheDocument();
   expect(indiaApi.history).toHaveBeenCalledWith(
     expect.objectContaining({
